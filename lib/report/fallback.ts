@@ -1,0 +1,98 @@
+import type { ReportJSON } from "./schema"
+
+type FindingsInput = {
+  title: string
+  url: string
+  source: string
+  topic: string
+  summary: string
+  whyItMatters: string
+  sentiment: number
+  hype: number
+  importance: number
+  kind: ReportJSON["sections"][number]["items"][number]["kind"]
+  publishedAt?: string | null
+}[]
+
+const SECTION_ORDER: { key: ReportJSON["sections"][number]["key"]; title: string; match: RegExp }[] = [
+  { key: "models", title: "Models", match: /model|release/i },
+  { key: "openweights", title: "Open weights", match: /open|weights/i },
+  { key: "agentic", title: "Agentic AI", match: /agent|mcp/i },
+  { key: "infra", title: "Infra & self-hosting", match: /infra|gpu|serve|host/i },
+  { key: "dev", title: "Dev tooling", match: /dev|next|type|python/i },
+  { key: "voices", title: "Voices", match: /voice|theo|prime|karpathy|willison/i },
+  { key: "business", title: "Business signal", match: /business|fund|saas|africa/i },
+]
+
+export function fallbackReport(input: {
+  findings: FindingsInput
+  localDate: string
+  coverage?: string[]
+}): ReportJSON {
+  const findings = input.findings
+  const lead = findings[0]
+  const top = findings.slice(0, 12)
+  const sections: ReportJSON["sections"] = []
+  for (const section of SECTION_ORDER) {
+    const items = top
+      .filter((finding) => section.match.test(`${finding.topic} ${finding.title}`))
+      .slice(0, 3)
+      .map((finding) => ({
+        title: finding.title,
+        summary: finding.summary,
+        whyItMatters: finding.whyItMatters,
+        sentiment: finding.sentiment,
+        hype: finding.hype,
+        importance: finding.importance,
+        kind: finding.kind,
+        source: finding.source,
+        url: finding.url,
+        publishedAt: finding.publishedAt ?? undefined,
+      }))
+    if (items.length) sections.push({ key: section.key, title: section.title, items })
+  }
+
+  const topicScores = new Map<string, { total: number; count: number }>()
+  for (const finding of findings) {
+    const entry = topicScores.get(finding.topic) ?? { total: 0, count: 0 }
+    entry.total += finding.sentiment
+    entry.count += 1
+    topicScores.set(finding.topic, entry)
+  }
+
+  return {
+    headline: lead?.title ?? "A quiet day on the desk",
+    deck: lead?.summary ?? "Evidence was thin today.",
+    lead: {
+      title: lead?.title ?? "No lead story",
+      dek: lead?.whyItMatters ?? "No findings cleared the bar today.",
+      body: [lead?.summary ?? "", lead?.whyItMatters ?? ""],
+      sourceUrls: lead ? [lead.url] : [],
+      sentiment: lead?.sentiment ?? 0,
+    },
+    sections,
+    sentimentBoard: [...topicScores.entries()].slice(0, 7).map(([topic, entry]) => ({
+      topic,
+      score: entry.total / entry.count,
+      trend: "flat" as const,
+      note: "Deterministic fallback — no trend model available.",
+    })),
+    realityCheck:
+      "This edition was assembled deterministically because the editor model was unavailable. Treat it as a source list, not a finished judgement; no synthesised analysis was applied.",
+    objectives: {
+      short: [],
+      long: [],
+    },
+    today: top.slice(0, 3).map((finding) => ({
+      title: `Read: ${finding.title}`,
+      detail: finding.whyItMatters,
+      minutes: 10,
+      sourceUrls: [finding.url],
+    })),
+    recommendations: [],
+    buildThis: [],
+    researchNext: [],
+    techRadar: [],
+    coverageNote: input.coverage?.join(" ") || undefined,
+  }
+}

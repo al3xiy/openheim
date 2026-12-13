@@ -1,0 +1,3 @@
+{
+  "crons": [{ "path": "/api/cron/catchup", "schedule": "0 4 * * *" }]
+}

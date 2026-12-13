@@ -1,15 +1,34 @@
-import { Geist, Geist_Mono, Inter } from "next/font/google"
+import type { Metadata } from "next"
+import { Cormorant_Garamond, Geist, Geist_Mono } from "next/font/google"
 
 import "./globals.css"
-import { ThemeProvider } from "@/components/theme-provider"
-import { cn } from "@/lib/utils";
+import { BRAND } from "@/lib/brand"
+import { cn } from "@/lib/utils"
+import { Toaster } from "@/components/ui/sonner"
 
-const inter = Inter({subsets:['latin'],variable:'--font-sans'})
+const display = Cormorant_Garamond({
+  subsets: ["latin"],
+  weight: ["300", "400", "500"],
+  variable: "--font-display",
+})
 
-const fontMono = Geist_Mono({
+const sans = Geist({
+  subsets: ["latin"],
+  variable: "--font-sans",
+})
+
+const mono = Geist_Mono({
   subsets: ["latin"],
   variable: "--font-mono",
 })
+
+export const metadata: Metadata = {
+  title: {
+    default: `${BRAND.name} — research desk`,
+    template: `%s · ${BRAND.name}`,
+  },
+  description: BRAND.tagline,
+}
 
 export default function RootLayout({
   children,
@@ -17,13 +36,10 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html
-      lang="en"
-      suppressHydrationWarning
-      className={cn("antialiased", fontMono.variable, "font-sans", inter.variable)}
-    >
+    <html lang="en" className={cn(display.variable, sans.variable, mono.variable)}>
       <body>
-        <ThemeProvider>{children}</ThemeProvider>
+        {children}
+        <Toaster />
       </body>
     </html>
   )

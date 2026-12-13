@@ -1,0 +1,100 @@
+{
+  "headline": "Open weights close the gap while inference costs fall",
+  "deck": "A quieter day than the headlines suggest: two real releases, one loud rumour, and a GPU price move worth testing.",
+  "lead": {
+    "title": "Qwen ships an open-weights model that fits a single 24GB card",
+    "dek": "The release matters less for benchmarks than for what it makes cheap to run locally.",
+    "body": [
+      "The new checkpoint is published under a permissive licence and runs at usable speed with 4-bit quantization on a single consumer GPU. Early independent runs put it near closed mid-tier models on coding tasks.",
+      "Treat the benchmark table as a hypothesis until you reproduce one task on your own machine. The interesting angle for a solo builder is the cost floor it sets for a private, self-hosted assistant."
+    ],
+    "sourceUrls": ["https://huggingface.co/Qwen"],
+    "sentiment": 0.45
+  },
+  "sections": [
+    {
+      "key": "openweights",
+      "title": "Open weights",
+      "items": [
+        {
+          "title": "vLLM adds a faster quantized path",
+          "summary": "The serving project merged a kernel change that improves throughput for 4-bit models on commodity GPUs. No new API surface.",
+          "whyItMatters": "Cheaper inference per token expands what you can self-host for a single-user product.",
+          "sentiment": 0.3,
+          "hype": 0.1,
+          "importance": 4,
+          "kind": "RELEASE",
+          "source": "github.com",
+          "url": "https://github.com/vllm-project/vllm"
+        },
+        {
+          "title": "llama.cpp release tightens memory use",
+          "summary": "A new build reduces peak memory for long-context inference on CPU. Benchmarks are provided by the maintainers only.",
+          "whyItMatters": "Local inference on a laptop becomes more predictable for offline research tooling.",
+          "sentiment": 0.2,
+          "hype": 0.15,
+          "importance": 3,
+          "kind": "RELEASE",
+          "source": "github.com",
+          "url": "https://github.com/ggml-org/llama.cpp"
+        }
+      ]
+    },
+    {
+      "key": "agentic",
+      "title": "Agentic AI",
+      "items": [
+        {
+          "title": "A coding-agent startup launches with a waitlist",
+          "summary": "The demo is polished and the pricing is unannounced. No public benchmark or independent review yet.",
+          "whyItMatters": "Watch, do not adopt: wait for a reproducible evaluation before changing your workflow.",
+          "sentiment": 0.1,
+          "hype": 0.85,
+          "importance": 2,
+          "kind": "RUMOUR",
+          "source": "techcrunch.com",
+          "url": "https://techcrunch.com"
+        }
+      ]
+    }
+  ],
+  "sentimentBoard": [
+    { "topic": "Open weights", "score": 0.4, "trend": "up", "note": "Releases plus serving improvements." },
+    { "topic": "Agentic AI", "score": 0.05, "trend": "flat", "note": "Mostly marketing this week." }
+  ],
+  "realityCheck": "Two releases are real and testable; the agent launch is a demo, not a product. GPU price cuts are regional and may not reach Nairobi. Nothing here changes a career plan by itself — but the local-inference release is worth one afternoon of testing.",
+  "objectives": {
+    "short": [
+      { "title": "Benchmark one open model on your own machine", "why": "Replace benchmark tables with a reproduced number.", "metric": "one task, measured", "dueInDays": 7 },
+      { "title": "Ship the Openheim research loop end to end", "why": "Daily use is the point of the tool.", "metric": "7 consecutive days", "dueInDays": 30 }
+    ],
+    "long": [
+      { "title": "Own the open-source serving stack", "why": "It is the durable differentiator for infra roles.", "metric": "vLLM and llama.cpp experiments in production notes", "horizonMonths": 12 }
+    ]
+  },
+  "today": [
+    { "title": "Quantize the new model and run one coding task", "detail": "Use the 4-bit path and record tokens/sec, memory and quality.", "minutes": 45, "sourceUrls": ["https://huggingface.co/Qwen"] },
+    { "title": "Read the vLLM kernel change", "detail": "Decide whether it affects your self-hosting plan.", "minutes": 20, "sourceUrls": ["https://github.com/vllm-project/vllm"] }
+  ],
+  "recommendations": [
+    { "title": "Keep a local model warm for offline drafting", "detail": "Use it for private notes; keep hosted models for final synthesis.", "horizon": "WEEK" }
+  ],
+  "buildThis": [
+    {
+      "name": "Self-hosted research cache",
+      "pitch": "A local-first article store with summaries, so research survives outages.",
+      "customer": "Solo builders who read daily but lose their notes.",
+      "whyNow": "Cheap local inference makes private summarisation practical.",
+      "effort": 2,
+      "firstStep": "Store one week of links with excerpts in Postgres."
+    }
+  ],
+  "researchNext": [
+    { "question": "What is the real quality gap at 4-bit for coding?", "why": "Determines whether local models can replace hosted ones for daily work." }
+  ],
+  "techRadar": [
+    { "name": "vLLM", "ring": "TRIAL", "why": "Serving path is improving quickly; test with one model." },
+    { "name": "Coding-agent startups", "ring": "ASSESS", "why": "Demos are ahead of evidence." }
+  ],
+  "coverageNote": "Sample fixture — X coverage unavailable; 2 feeds failed."
+}
