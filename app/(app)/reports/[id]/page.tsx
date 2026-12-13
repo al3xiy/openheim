@@ -31,7 +31,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
   if (!report) notFound()
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div className="w-full">
       <ReportDocument
         report={report.json}
         reportId={report.id}

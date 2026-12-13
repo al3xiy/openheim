@@ -5,18 +5,27 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { EmptyState } from "@/components/ui/card"
+import { EmptyState, HairlineCard } from "@/components/ui/card"
 import { SendTimeDialog } from "@/components/shell/send-time-dialog"
 import { cancelSendAction, dispatchNowAction, researchOnlyAction, sendNowAction, stopRunAction } from "@/app/actions/run"
 import { localParts } from "@/lib/time"
 import { ActivityStream } from "./activity-stream"
 import { FindingCard, type FindingPayload } from "./finding-card"
-import { RunCounters } from "./run-counters"
 import { StageRail } from "./stage-rail"
 import type { AgentEvent, AgentRun, ConsoleSettings } from "./types"
 
 const ACTIVE = new Set(["QUEUED", "RUNNING", "SENDING"])
+
+function statusVariant(status: string): "default" | "success" | "warning" | "danger" | "info" | "muted" {
+  if (status === "FAILED") return "danger"
+  if (status === "SENT") return "success"
+  if (status === "READY") return "info"
+  if (status === "SENDING") return "warning"
+  if (status === "RUNNING" || status === "QUEUED") return "default"
+  return "muted"
+}
 
 export function AgentConsole({
   initialRun,
@@ -35,7 +44,7 @@ export function AgentConsole({
   const [pending, startTransition] = useTransition()
   const seqRef = useRef(initialEvents.at(-1)?.seq ?? 0)
   const pokingRef = useRef(false)
-  const [logOpen, setLogOpen] = useState(true)
+  const [findingsOpen, setFindingsOpen] = useState(true)
 
   const active = run ? ACTIVE.has(run.status) : false
   const runId = run?.id
@@ -132,128 +141,152 @@ export function AgentConsole({
   const stage = run.cursor?.stage ?? "PLAN"
   const prepared = Boolean(run.reportId) && ["READY", "SENDING", "SENT"].includes(run.status)
   const wasActivation = run.trigger === "ACTIVATION"
+  const started = localParts(new Date(run.startedAt), settings.timezone)
+  const stats = run.stats
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" onClick={() => runAction(researchOnlyAction)} disabled={pending || active}>
-            Research only
-          </Button>
-          <Button onClick={() => runAction(dispatchNowAction)} disabled={pending || active}>
-            Run &amp; send
-          </Button>
-          {ACTIVE.has(run.status) ? (
-            <Button variant="ghost" onClick={() => runAction(() => stopRunAction(run.id))} disabled={pending}>
-              Stop
+    <div className="space-y-6">
+      <HairlineCard className="overflow-hidden p-0">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-hairline p-5">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant={statusVariant(run.status)}>{run.status.toLowerCase()}</Badge>
+              <Badge variant="outline">{run.trigger.toLowerCase()}</Badge>
+              <span className="font-mono text-[10px] text-ink-3">#{run.id.slice(0, 8)}</span>
+              {replay ? <Badge variant="muted">replay</Badge> : null}
+            </div>
+            <p className="display-title mt-3 text-3xl sm:text-4xl">
+              {run.status === "SENT" ? (
+                <>
+                  Edition <span className="text-primary">delivered.</span>
+                </>
+              ) : run.status === "READY" ? (
+                <>
+                  Report <span className="text-primary">prepared.</span>
+                </>
+              ) : active ? (
+                <>
+                  The desk is <span className="text-primary">working.</span>
+                </>
+              ) : (
+                "Run complete."
+              )}
+            </p>
+            <p className="mt-1 text-xs text-ink-3">
+              Started {started.humanShort} at {started.timeLabel} ·{" "}
+              <span className="font-medium text-primary">stage {stage.toLowerCase()}</span>
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="outline" size="sm" onClick={() => runAction(researchOnlyAction)} disabled={pending || active}>
+              Research only
             </Button>
-          ) : null}
-          {run.reportId && run.status !== "SENT" ? (
-            <SendTimeDialog
-              settings={settings}
-              triggerLabel="Change send time"
-              targetRunId={run.id}
-            />
-          ) : null}
+            <Button size="sm" onClick={() => runAction(dispatchNowAction)} disabled={pending || active}>
+              Run &amp; send
+            </Button>
+            {ACTIVE.has(run.status) ? (
+              <Button variant="destructive" size="sm" onClick={() => runAction(() => stopRunAction(run.id))} disabled={pending}>
+                Stop
+              </Button>
+            ) : null}
+            {run.reportId && run.status !== "SENT" && run.sendRequested ? (
+              <SendTimeDialog settings={settings} triggerLabel="Change send time" targetRunId={run.id} />
+            ) : null}
+            <Button variant="ghost" size="sm" onClick={downloadLog}>
+              Download log
+            </Button>
+          </div>
         </div>
-        <div className="flex items-center gap-3">
-          <span className="label-caps">{run.status.toLowerCase()}</span>
-          <button onClick={downloadLog} className="text-[10px] tracking-[0.1em] text-ink-3 uppercase hover:text-ink">
-            Download log (JSON)
-          </button>
-        </div>
-      </div>
 
-      <StageRail current={stage} status={run.status} stagesDone={run.cursor?.stagesDone ?? []} />
+        <div className="space-y-5 p-5">
+          <StageRail current={stage} status={run.status} stagesDone={run.cursor?.stagesDone ?? []} />
+          <div className="grid grid-cols-2 gap-4 border-t border-hairline pt-4 sm:grid-cols-4">
+            <MiniStat label="Sites found" value={stats?.sitesFound ?? 0} />
+            <MiniStat label="Queries" value={stats?.queries ?? 0} />
+            <MiniStat label="LLM calls" value={stats?.llmCalls ?? 0} />
+            <MiniStat label="Failures" value={stats?.failures ?? 0} tone={(stats?.failures ?? 0) > 0 ? "danger" : "muted"} />
+          </div>
+        </div>
+      </HairlineCard>
 
       {wasActivation && events.length ? (
-        <p className="border-l border-ink pl-4 font-serif text-sm italic text-ink-2">
-          Search started automatically at{" "}
-          {localParts(new Date(run.startedAt), settings.timezone).timeLabel}.
+        <p className="border-l-2 border-primary pl-3 text-sm italic text-ink-2">
+          Search started automatically at {started.timeLabel}. No click was needed.
         </p>
       ) : null}
 
       {run.error ? (
-        <p className="border border-hairline p-4 text-sm text-ink-2">
-          {run.error}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
+          <span>{run.error}</span>
           {run.status === "FAILED" ? (
-            <button
-              className="ml-3 border-b border-ink text-xs"
-              onClick={() => runAction(dispatchNowAction)}
-              disabled={pending}
-            >
+            <Button variant="outline" size="sm" onClick={() => runAction(dispatchNowAction)} disabled={pending}>
               Start another run
-            </button>
+            </Button>
           ) : null}
-        </p>
+        </div>
       ) : null}
 
       {prepared ? (
-        <div className="border border-ink p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="label-caps">
-                {run.status === "SENT" ? "Sent" : run.status === "SENDING" ? "Sending" : "Report prepared"}
-              </p>
-              <p className="mt-1 display-title text-2xl">
-                {run.status === "SENT"
-                  ? `Sent to ${settings.recipientEmail ?? "your inbox"}${
-                      run.finishedAt ? ` · ${localParts(new Date(run.finishedAt), settings.timezone).timeLabel}` : ""
-                    }`
-                  : run.sendAt
-                    ? `Sending at ${localParts(new Date(run.sendAt), settings.timezone).timeLabel}`
-                    : "Sending now"}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {run.reportId ? (
-                <Button asChild variant="outline">
-                  <Link href={`/reports/${run.reportId}`}>Open report</Link>
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4">
+          <div>
+            <Badge variant={run.status === "SENT" ? "success" : "info"}>
+              {run.status === "SENT" ? "Sent" : run.status === "SENDING" ? "Sending" : "Report prepared"}
+            </Badge>
+            <p className="mt-2 font-serif text-lg">
+              {run.status === "SENT"
+                ? `Sent to ${settings.recipientEmail ?? "your inbox"}${
+                    run.finishedAt ? ` · ${localParts(new Date(run.finishedAt), settings.timezone).timeLabel}` : ""
+                  }`
+                : run.sendAt
+                  ? `Sending at ${localParts(new Date(run.sendAt), settings.timezone).timeLabel}`
+                  : "Sending now"}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {run.reportId ? (
+              <Button asChild variant="outline" size="sm">
+                <Link href={`/reports/${run.reportId}`}>Open report</Link>
+              </Button>
+            ) : null}
+            {run.status === "READY" && run.sendRequested ? (
+              <>
+                <Button size="sm" onClick={() => runAction(() => sendNowAction(run.id))} disabled={pending}>
+                  Send now
                 </Button>
-              ) : null}
-              {run.status === "READY" && run.sendRequested ? (
-                <>
-                  <Button onClick={() => runAction(() => sendNowAction(run.id))} disabled={pending}>
-                    Send now
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    onClick={() => runAction(() => cancelSendAction(run.id))}
-                    disabled={pending}
-                  >
-                    Cancel send
-                  </Button>
-                </>
-              ) : null}
-            </div>
+                <Button variant="ghost" size="sm" onClick={() => runAction(() => cancelSendAction(run.id))} disabled={pending}>
+                  Cancel send
+                </Button>
+              </>
+            ) : null}
           </div>
         </div>
       ) : null}
 
-      <div className="grid gap-10 lg:grid-cols-[3fr_2fr]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
         <section className="min-w-0">
           <div className="mb-3 flex items-center justify-between">
-            <p className="label-caps">Activity</p>
-            {replay ? <span className="text-[10px] text-ink-3 uppercase">Replay</span> : null}
+            <p className="label-caps">Live activity</p>
+            <span className="font-mono text-[10px] text-ink-3">{events.length} events</span>
           </div>
           <ActivityStream events={events} />
         </section>
 
-        <section className="min-w-0 space-y-5">
-          <RunCounters run={run} />
-          <div className="flex items-center justify-between">
-            <p className="label-caps">Findings arriving</p>
+        <section className="min-w-0">
+          <div className="mb-3 flex items-center justify-between">
+            <p className="label-caps">Findings</p>
             <button
-              onClick={() => setLogOpen((value) => !value)}
-              className="text-[10px] tracking-[0.1em] text-ink-3 uppercase hover:text-ink"
+              onClick={() => setFindingsOpen((value) => !value)}
+              className="text-[10px] tracking-[0.1em] text-ink-3 uppercase hover:text-primary"
             >
-              {logOpen ? "Collapse" : "Expand"}
+              {findingsOpen ? "Collapse" : "Expand"}
             </button>
           </div>
-          {logOpen ? (
-            <div className="max-h-[480px] space-y-3 overflow-y-auto pr-1">
+          {findingsOpen ? (
+            <div className="max-h-[600px] space-y-3 overflow-y-auto pr-1">
               {findings.length === 0 ? (
-                <p className="py-6 text-sm text-ink-3">Findings appear here as the analyst files them.</p>
+                <div className="rounded-xl border border-dashed border-hairline p-6 text-center">
+                  <p className="text-sm text-ink-3">Findings appear here as the analyst files them.</p>
+                </div>
               ) : (
                 findings.map((finding, index) => (
                   <FindingCard key={`${finding.url ?? "finding"}-${index}`} finding={finding} />
@@ -263,6 +296,15 @@ export function AgentConsole({
           ) : null}
         </section>
       </div>
+    </div>
+  )
+}
+
+function MiniStat({ label, value, tone = "muted" }: { label: string; value: number; tone?: "muted" | "danger" }) {
+  return (
+    <div>
+      <p className={`font-mono text-xl leading-none ${tone === "danger" ? "text-rose-600" : "text-ink"}`}>{value}</p>
+      <p className="mt-1 text-[9px] tracking-[0.12em] text-ink-3 uppercase">{label}</p>
     </div>
   )
 }

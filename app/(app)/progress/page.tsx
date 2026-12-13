@@ -238,7 +238,7 @@ export default async function ProgressPage() {
 function StatCard({ label, value }: { label: string; value: number | string }) {
   return (
     <div className="border border-hairline bg-paper p-4">
-      <p className="display-title text-3xl leading-none">{value}</p>
+      <p className="display-title text-3xl leading-none text-primary">{value}</p>
       <p className="label-caps mt-2">{label}</p>
     </div>
   )

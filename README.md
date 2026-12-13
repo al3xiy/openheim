@@ -2,7 +2,7 @@
 
 A calm, black-and-white agentic research desk. Every day it searches the AI and software world through a **Kenya-first, global-next** lens, writes a newspaper-style report, emails it to one reader in Nairobi, and files the findings as actions, plans, research questions, radar entries and product ideas.
 
-The original monochrome visual design and newspaper email are authoritative. The later colour/dark-theme redesign was rejected and removed. The functional additions remain: a progress mountain, a daily momentum calendar, project dossiers with a Kenya/global market lens, and a full passcode flow — all in the original monochrome language.
+The original monochrome visual design and newspaper email are authoritative. The later colour/dark-theme redesign was rejected and removed. The current direction is white, black and blue: original hairlines and serif display, generously rounded corners (`rounded-lg`/`rounded-xl`, pill badges), blue primary actions, navy headings, slate paragraphs, blue links and semantic status badges (green/red/amber/blue/orange). The calendar adds eight tick colours and tinted days. The functional additions remain: a progress mountain, a daily momentum calendar, project dossiers with a Kenya/global market lens, and a full passcode flow.
 
 Stack: Next.js (App Router) · Tailwind v4 · shadcn/ui · Drizzle ORM + Neon Postgres · Groq (free tier) · Resend · React Email · Recharts.
 

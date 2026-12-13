@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation"
 import { useTransition } from "react"
 import { toast } from "sonner"
 
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { SendTimeDialog } from "@/components/shell/send-time-dialog"
 import { localParts } from "@/lib/time"
@@ -44,8 +45,8 @@ export function PendingSendCard({
   }
 
   return (
-    <div className="border border-ink p-5">
-      <p className="label-caps">Pending send</p>
+    <div className="rounded-xl border border-blue-200 bg-blue-50 p-5">
+      <Badge variant="info">Pending send</Badge>
       <p className="mt-2 display-title text-2xl">
         {sendAt ? `Sending at ${localParts(sendAt, timezone).timeLabel}` : "Sending as soon as the report is ready"}
       </p>

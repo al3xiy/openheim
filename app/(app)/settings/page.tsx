@@ -2,6 +2,7 @@ import { getSettings } from "@/lib/settings"
 import { providerStatus } from "@/lib/env"
 import { getPasscodeState } from "@/lib/passcode-store"
 import { PageHeader } from "@/components/page-header"
+import { Badge } from "@/components/ui/badge"
 import { PasscodeForm } from "@/components/settings/passcode-form"
 import {
   BudgetForm,
@@ -39,16 +40,9 @@ export default async function SettingsPage() {
         <p className="label-caps">Readiness</p>
         <div className="flex flex-wrap gap-2">
           {providers.map((provider) => (
-            <span
-              key={provider.label}
-              className={
-                provider.on
-                  ? "border border-ink px-3 py-1.5 text-[10px] uppercase tracking-[0.1em]"
-                  : "border border-hairline px-3 py-1.5 text-[10px] uppercase tracking-[0.1em] text-ink-3"
-              }
-            >
+            <Badge key={provider.label} variant={provider.on ? "success" : "muted"}>
               {provider.label} · {provider.on ? "on" : "off"}
-            </span>
+            </Badge>
           ))}
         </div>
         {!passcode.enabled ? (

@@ -12,7 +12,7 @@ Working checklist derived from the 2026-12-13 request. Each phase ends with
 
 ## Phase B — Design system, theme, shell — REVERTED
 - [x] Original monochrome design restored: white canvas, black ink, hairlines,
-      Cormorant Garamond display, Geist UI, square controls, no dark theme
+      Cormorant Garamond display, Geist UI, rounded-md controls, no dark theme
 - [x] Original AppShell, sidebar, top bar, overview, agent console and report
       web page restored from the pre-redesign implementation
 - [x] Original Sonner position and monochrome toast styling restored
@@ -81,3 +81,15 @@ Working checklist derived from the 2026-12-13 request. Each phase ends with
 - All 22 app routes (including run replay, report, project dossier, growth sub-pages and unlock) returned 200
 - Progress tick table insert/delete smoke test passed for both skill and goal ticks
 - Seeded duplicates cleaned: 16 unique feeds, 10 unique goals; re-running the seed is now a no-op for existing rows
+
+## Phase H — Final visual polish (2026-12-14)
+- [x] Keep original serif/hairline style; increase to `rounded-lg` controls and `rounded-xl` cards
+- [x] Add blue primary actions (white / black / blue palette)
+- [x] Semantic status badges: green success, red failure, amber warning, blue running/info, orange pending
+- [x] Text colour hierarchy: navy headings, slate paragraphs, blue links/eyebrows, blue key numerals, blue emphasis
+- [x] Calendar colour system: eight tick tones, tinted day cells, blue streak card
+- [x] Growth-trend chart restored at the bottom of Overview
+- [x] Full-height shell; only the content area scrolls; content spans full width
+- [x] Overview reduced to agent card + latest edition + four pulse cards
+- [x] Agent console reduced to run summary + stage rail + four counters + activity/findings
+- [x] Verified overview, agent console, reports and settings in Chrome after the polish

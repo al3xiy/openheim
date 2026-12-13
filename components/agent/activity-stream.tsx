@@ -45,6 +45,15 @@ function glyph(event: AgentEvent): string {
   return "◇"
 }
 
+function glyphColor(event: AgentEvent): string {
+  if (event.level === "SUCCESS") return "text-emerald-600"
+  if (event.level === "FAIL") return "text-rose-600"
+  if (event.level === "EMPTY") return "text-slate-400"
+  if (event.level === "WARN") return "text-amber-600"
+  if (event.kind === "FINDING") return "text-violet-600"
+  return "text-blue-600"
+}
+
 function matches(event: AgentEvent, filter: FilterKey): boolean {
   if (filter === "all") return true
   if (filter === "found") return FOUND_KINDS.has(event.kind)
@@ -66,16 +75,18 @@ export function ActivityStream({ events }: { events: AgentEvent[] }) {
   }, [filtered.length, pinned])
 
   return (
-    <div className="flex min-h-0 flex-col">
-      <div className="mb-4 flex items-center justify-between gap-3">
+    <div className="overflow-hidden rounded-xl border border-hairline bg-paper">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-4 py-3">
         <div className="flex flex-wrap gap-1">
           {FILTERS.map((entry) => (
             <button
               key={entry.key}
               onClick={() => setFilter(entry.key)}
               className={cn(
-                "border px-2.5 py-1 text-[10px] tracking-[0.12em] uppercase transition-colors",
-                filter === entry.key ? "border-ink text-ink" : "border-transparent text-ink-3 hover:text-ink",
+                "rounded-xl border px-2.5 py-1 text-[10px] font-semibold tracking-[0.1em] uppercase transition-colors",
+                filter === entry.key
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-transparent text-ink-3 hover:bg-muted hover:text-ink",
               )}
             >
               {entry.label}
@@ -84,24 +95,23 @@ export function ActivityStream({ events }: { events: AgentEvent[] }) {
         </div>
         <button
           onClick={() => setPinned((value) => !value)}
-          className={cn("text-[10px] tracking-[0.1em] uppercase", pinned ? "text-ink" : "text-ink-3")}
+          className={cn(
+            "inline-flex items-center gap-1.5 rounded-xl border px-2 py-1 text-[10px] font-semibold tracking-[0.1em] uppercase",
+            pinned
+              ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+              : "border-hairline text-ink-3",
+          )}
         >
-          {pinned ? "Pinned to live" : "Pin to live"}
+          <span className={cn("size-1.5 rounded-full", pinned ? "animate-pulse bg-emerald-500" : "bg-ink-3")} />
+          {pinned ? "Live" : "Paused"}
         </button>
       </div>
-      <div
-        ref={scrollRef}
-        onScroll={(event) => {
-          const element = event.currentTarget
-          const nearBottom = element.scrollHeight - element.scrollTop - element.clientHeight < 40
-          setPinned(nearBottom)
-        }}
-        className="max-h-[560px] min-h-[360px] overflow-y-auto border-t border-hairline"
-      >
+
+      <div ref={scrollRef} className="max-h-[600px] min-h-[420px] overflow-y-auto">
         {filtered.length === 0 ? (
-          <p className="py-10 text-sm text-ink-3">Nothing yet in this filter.</p>
+          <p className="px-4 py-12 text-sm text-ink-3">Nothing yet in this filter.</p>
         ) : (
-          <ol className="divide-y divide-hairline/60">
+          <ol className="divide-y divide-hairline/70">
             {filtered.map((event) => {
               const failed = FAILED_KINDS.has(event.kind)
               const empty = EMPTY_KINDS.has(event.kind)
@@ -110,11 +120,11 @@ export function ActivityStream({ events }: { events: AgentEvent[] }) {
                 <li
                   key={`${event.seq}-${event.kind}`}
                   className={cn(
-                    "grid grid-cols-[52px_16px_92px_1fr] items-start gap-2 py-1.5 font-mono text-[11px] leading-relaxed",
+                    "grid grid-cols-[54px_18px_112px_minmax(0,1fr)] items-start gap-3 px-4 py-2.5 font-mono text-[11px] leading-relaxed",
                     dimmed && "opacity-45",
                   )}
                 >
-                  <span className="text-ink-3">
+                  <span className="pt-0.5 text-[10px] text-ink-3 tabular-nums">
                     {new Date(event.at).toLocaleTimeString([], {
                       hour: "2-digit",
                       minute: "2-digit",
@@ -122,14 +132,16 @@ export function ActivityStream({ events }: { events: AgentEvent[] }) {
                       hour12: false,
                     })}
                   </span>
-                  <span className={cn(failed && "font-bold")}>{glyph(event)}</span>
-                  <span className="text-ink-2">{event.kind}</span>
+                  <span className={cn("pt-0.5", glyphColor(event))}>{glyph(event)}</span>
+                  <span className="truncate pt-0.5 text-[10px] tracking-[0.02em] text-ink-2" title={event.kind}>
+                    {event.kind}
+                  </span>
                   <span
                     className={cn(
-                      "text-ink-2",
-                      empty && "italic",
-                      failed && "font-semibold",
-                      event.kind === "SEARCH_FAIL" && "line-through decoration-1",
+                      "min-w-0 break-words text-ink-2",
+                      empty && "italic text-ink-3",
+                      failed && "font-semibold text-rose-700",
+                      event.kind === "SEARCH_FAIL" && "line-through decoration-rose-300",
                     )}
                   >
                     {event.message}

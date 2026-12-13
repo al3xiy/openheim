@@ -6,7 +6,7 @@ function Card({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="card"
-      className={cn("border border-hairline bg-paper p-6 transition-colors duration-300", className)}
+      className={cn("rounded-xl border border-hairline bg-paper p-6 transition-colors duration-300", className)}
       {...props}
     />
   )
@@ -42,7 +42,7 @@ function HairlineCard({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="hairline-card"
       className={cn(
-        "border border-hairline bg-paper p-6 transition-colors duration-300 hover:border-ink",
+        "rounded-xl border border-hairline bg-paper p-6 transition-colors duration-300 hover:border-ink",
         className,
       )}
       {...props}

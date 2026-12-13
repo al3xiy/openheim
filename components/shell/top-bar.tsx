@@ -30,7 +30,7 @@ export function TopBar({
   const isLive = state.status.live
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-hairline bg-paper/95 px-4 backdrop-blur lg:px-8">
+    <header className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-hairline bg-paper px-4 lg:px-6">
       <div className="flex items-center gap-3">
         <button
           className="hidden lg:inline-flex"
@@ -43,6 +43,11 @@ export function TopBar({
           <Menu className="size-5" strokeWidth={1.25} />
         </button>
         <span className="label-caps">{titleFor(pathname)}</span>
+        {state.status.live ? (
+          <span className="hidden rounded-lg border border-blue-200 bg-blue-50 px-2 py-0.5 text-[9px] font-semibold tracking-[0.1em] text-blue-700 uppercase sm:inline-flex">
+            live
+          </span>
+        ) : null}
       </div>
       <div className="flex items-center gap-3">
         <AgentStatusPill status={state.status} />

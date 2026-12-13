@@ -17,19 +17,26 @@ export function AppShell({
   const [mobileOpen, setMobileOpen] = useState(false)
 
   return (
-    <div className="min-h-svh bg-paper text-ink">
+    <div className="h-svh overflow-hidden bg-paper text-ink">
       <Sidebar
         collapsed={collapsed}
         mobileOpen={mobileOpen}
         onClose={() => setMobileOpen(false)}
       />
-      <div className={cn("transition-[padding] duration-300", collapsed ? "lg:pl-[76px]" : "lg:pl-[248px]")}>
+      <div
+        className={cn(
+          "flex h-svh min-w-0 flex-col transition-[padding] duration-300",
+          collapsed ? "lg:pl-[76px]" : "lg:pl-[248px]",
+        )}
+      >
         <TopBar
           state={state}
           onToggleCollapse={() => setCollapsed((value) => !value)}
           onOpenMobile={() => setMobileOpen(true)}
         />
-        <main className="mx-auto max-w-6xl px-5 py-10 lg:px-20 lg:py-16">{children}</main>
+        <main className="min-h-0 flex-1 overflow-y-auto">
+          <div className="mx-auto w-full px-4 py-5 lg:px-6 lg:py-6">{children}</div>
+        </main>
       </div>
     </div>
   )

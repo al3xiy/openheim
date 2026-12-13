@@ -165,7 +165,9 @@ export function SendTimeDialog({
                   onClick={() => setMinutes(value)}
                   className={cn(
                     "border px-3 py-1.5 text-xs transition-colors",
-                    minutes === value ? "border-ink bg-ink text-paper" : "border-hairline hover:border-ink",
+                    minutes === value
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-hairline hover:border-primary hover:text-primary",
                   )}
                 >
                   {value} min

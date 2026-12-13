@@ -23,14 +23,14 @@ export type TickTone = {
 }
 
 export const TICK_TONES: TickTone[] = [
-  { dot: "bg-ink", soft: "bg-muted", text: "text-ink", border: "border-ink" },
-  { dot: "bg-ink-2", soft: "bg-muted", text: "text-ink-2", border: "border-ink-2" },
-  { dot: "bg-ink-3", soft: "bg-muted", text: "text-ink-3", border: "border-ink-3" },
-  { dot: "bg-ink/70", soft: "bg-muted", text: "text-ink", border: "border-ink/40" },
-  { dot: "bg-ink/50", soft: "bg-muted", text: "text-ink-2", border: "border-ink/30" },
-  { dot: "bg-ink/35", soft: "bg-muted", text: "text-ink-3", border: "border-ink/20" },
-  { dot: "bg-hairline-strong", soft: "bg-muted", text: "text-ink-2", border: "border-hairline-strong" },
-  { dot: "bg-ink-3/70", soft: "bg-muted", text: "text-ink-3", border: "border-ink-3/50" },
+  { dot: "bg-blue-500", soft: "bg-blue-50", text: "text-blue-700", border: "border-blue-200" },
+  { dot: "bg-emerald-500", soft: "bg-emerald-50", text: "text-emerald-700", border: "border-emerald-200" },
+  { dot: "bg-amber-500", soft: "bg-amber-50", text: "text-amber-800", border: "border-amber-200" },
+  { dot: "bg-rose-500", soft: "bg-rose-50", text: "text-rose-700", border: "border-rose-200" },
+  { dot: "bg-sky-500", soft: "bg-sky-50", text: "text-sky-700", border: "border-sky-200" },
+  { dot: "bg-violet-500", soft: "bg-violet-50", text: "text-violet-700", border: "border-violet-200" },
+  { dot: "bg-teal-500", soft: "bg-teal-50", text: "text-teal-700", border: "border-teal-200" },
+  { dot: "bg-orange-500", soft: "bg-orange-50", text: "text-orange-800", border: "border-orange-200" },
 ]
 
 export function toneAt(index: number): TickTone {

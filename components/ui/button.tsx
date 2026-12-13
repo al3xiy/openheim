@@ -4,20 +4,20 @@ import { cn } from "cn"
 import { Slot } from "radix-ui"
 
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-none border border-transparent bg-clip-padding text-xs font-semibold tracking-widest whitespace-nowrap uppercase transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-2 aria-invalid:ring-destructive/20 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
+  "group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-xs font-semibold tracking-widest whitespace-nowrap uppercase transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-2 aria-invalid:ring-destructive/20 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
   {
     variants: {
       variant: {
-        default: "bg-ink text-paper hover:bg-ink/80",
-        brand: "bg-ink text-paper hover:bg-ink/80",
-        outline: "border-hairline bg-transparent hover:border-ink hover:text-ink",
-        secondary: "bg-muted text-ink hover:bg-hairline/50",
-        soft: "bg-muted text-ink hover:bg-hairline/50",
-        success: "border-ink bg-paper text-ink hover:bg-muted",
-        warning: "border-ink bg-paper text-ink hover:bg-muted",
+        default: "bg-primary text-primary-foreground hover:bg-blue-700",
+        brand: "bg-primary text-primary-foreground hover:bg-blue-700",
+        outline: "border-hairline bg-transparent text-ink hover:border-primary hover:text-primary",
+        secondary: "bg-secondary text-secondary-foreground hover:bg-blue-100",
+        soft: "bg-accent text-accent-foreground hover:bg-blue-100",
+        success: "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100",
+        warning: "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100",
         ghost: "hover:bg-muted hover:text-ink",
-        destructive: "border-ink bg-paper text-ink hover:bg-ink hover:text-paper",
-        link: "text-ink underline underline-offset-4 hover:underline",
+        destructive: "border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100",
+        link: "text-primary underline underline-offset-4 hover:underline",
       },
       size: {
         default: "h-10 gap-1.5 px-6 has-data-[icon=inline-end]:pr-4 has-data-[icon=inline-start]:pl-4",

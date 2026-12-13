@@ -96,9 +96,9 @@ export function ProjectDetail({
             <p className="mt-2 text-sm text-ink-2">{project.pitch}</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Badge variant="outline">{project.stage}</Badge>
-            <Badge variant="outline">KE fit {project.kenyaFit}/5</Badge>
-            <Badge variant="outline">Global {project.globalPotential}/5</Badge>
+            <Badge variant="warning">{project.stage}</Badge>
+            <Badge variant="success">KE fit {project.kenyaFit}/5</Badge>
+            <Badge variant="violet">Global {project.globalPotential}/5</Badge>
           </div>
         </div>
 
@@ -111,8 +111,10 @@ export function ProjectDetail({
                 type="button"
                 onClick={() => move(stage)}
                 disabled={pending || active}
-                className={`border px-3 py-1.5 text-[10px] tracking-[0.1em] uppercase transition-colors ${
-                  active ? "border-ink bg-ink text-paper" : "border-hairline text-ink-3 hover:border-ink hover:text-ink"
+                className={`rounded-lg border px-3 py-1.5 text-[10px] tracking-[0.1em] uppercase transition-colors ${
+                  active
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-hairline text-ink-3 hover:border-primary hover:text-primary"
                 }`}
               >
                 {stage.toLowerCase()}

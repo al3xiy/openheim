@@ -180,8 +180,10 @@ export function ProjectBoard({ products }: { products: Product[] }) {
                       <p className="mt-2 text-[10px] tracking-[0.08em] text-ink-3 uppercase">{product.customer}</p>
                     ) : null}
                     <div className="mt-2 flex flex-wrap gap-1">
-                      <Badge variant="outline">KE {product.kenyaFit}/5</Badge>
-                      <Badge variant="outline">Global {product.globalPotential}/5</Badge>
+                      <Badge variant={product.kenyaFit >= 4 ? "success" : "warning"}>KE {product.kenyaFit}/5</Badge>
+                      <Badge variant={product.globalPotential >= 4 ? "violet" : "info"}>
+                        Global {product.globalPotential}/5
+                      </Badge>
                     </div>
                     <p className="mt-2 font-mono text-[10px] text-ink-3">${product.mrrUsd}/mo</p>
                     <div className="mt-3 flex flex-wrap gap-1">

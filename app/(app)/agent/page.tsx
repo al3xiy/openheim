@@ -3,7 +3,6 @@ import { desc, eq, inArray } from "drizzle-orm"
 import { getDb } from "@/db"
 import { runEvents, runs, type Run } from "@/db/schema"
 import { getSettings } from "@/lib/settings"
-import { PageHeader } from "@/components/page-header"
 import { AgentConsole } from "@/components/agent/agent-console"
 import {
   consoleSettings,
@@ -46,16 +45,10 @@ export default async function AgentPage() {
   }
 
   return (
-    <div>
-      <PageHeader
-        title="Agent console"
-        description="One run at a time. Every search, fetch and model call is written down as it happens."
-      />
-      <AgentConsole
-        initialRun={run ? serializeRun(run) : null}
-        initialEvents={initialEvents}
-        settings={consoleSettings(settings)}
-      />
-    </div>
+    <AgentConsole
+      initialRun={run ? serializeRun(run) : null}
+      initialEvents={initialEvents}
+      settings={consoleSettings(settings)}
+    />
   )
 }

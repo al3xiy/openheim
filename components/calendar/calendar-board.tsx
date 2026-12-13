@@ -90,7 +90,7 @@ export function CalendarBoard({
       <div className="border border-hairline bg-paper p-6">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="label-caps">Monthly momentum</p>
+            <p className="label-caps text-primary">Monthly momentum</p>
             <p className="display-title mt-1 text-3xl">{monthLabel(month)}</p>
           </div>
           <div className="flex items-center gap-1">
@@ -112,13 +112,16 @@ export function CalendarBoard({
 
         <div className="grid grid-cols-7 gap-1">
           {WEEKDAYS.map((day) => (
-            <div key={day} className="pb-2 text-center text-[10px] tracking-[0.12em] text-ink-3 uppercase">
+            <div key={day} className="pb-2 text-center text-[10px] font-semibold tracking-[0.12em] text-blue-700 uppercase">
               {day}
             </div>
           ))}
           {days.map((day) => {
             const dayItems = byDay.get(day.date) ?? []
             const isSelected = day.date === selected
+            const leadTone = dayItems
+              .map((tick) => refs.find((entry) => entry.kind === tick.kind && entry.refId === tick.refId)?.tone)
+              .find(Boolean)
             return (
               <button
                 key={day.date}
@@ -126,15 +129,17 @@ export function CalendarBoard({
                 onClick={() => setSelected(day.date)}
                 className={cn(
                   "relative flex min-h-[68px] flex-col border p-2 text-left transition-colors",
-                  day.inMonth ? "bg-paper" : "bg-muted/30 text-ink-3",
-                  isSelected ? "border-ink" : "border-hairline hover:border-ink/50",
-                  day.isToday && !isSelected && "border-ink/40",
+                  day.inMonth ? (leadTone?.soft ?? "bg-paper") : "bg-muted/30 text-ink-3",
+                  isSelected
+                    ? "border-primary bg-blue-50/60 ring-2 ring-blue-100"
+                    : (leadTone?.border ?? "border-hairline hover:border-primary/40"),
+                  day.isToday && !isSelected && "border-blue-400",
                 )}
               >
                 <span
                   className={cn(
                     "flex size-5 items-center justify-center text-[11px] font-medium",
-                    day.isToday ? "bg-ink text-paper" : "",
+                    day.isToday ? "bg-blue-600 text-white" : "",
                   )}
                 >
                   {day.day}
@@ -162,8 +167,8 @@ export function CalendarBoard({
 
         <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-hairline pt-4">
           {refs.slice(0, 8).map((ref) => (
-            <span key={`${ref.kind}-${ref.refId}`} className="inline-flex items-center gap-1.5 text-[10px] text-ink-3">
-              <span className={cn("size-1.5", ref.tone.dot)} />
+            <span key={`${ref.kind}-${ref.refId}`} className="inline-flex items-center gap-1.5 text-[10px] text-ink-2">
+              <span className={cn("size-2 rounded-full", ref.tone.dot)} />
               {ref.name}
             </span>
           ))}
@@ -178,7 +183,7 @@ export function CalendarBoard({
         <HairlineCard>
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="label-caps">Selected day</p>
+              <p className="label-caps text-primary">Selected day</p>
               <p className="display-title mt-1 text-2xl">{selected === today ? "Today" : selected}</p>
               <p className="text-xs text-ink-3">
                 {dayTicks.length} tick{dayTicks.length === 1 ? "" : "s"} · {dayTicks.length * 10} XP
@@ -240,7 +245,7 @@ export function CalendarBoard({
           </div>
         </HairlineCard>
 
-        <div className="border border-ink bg-ink p-6 text-paper">
+        <div className="rounded-xl border border-blue-700 bg-blue-600 p-6 text-white">
           <div className="flex items-center gap-2">
             <Flame className="size-4" />
             <p className="text-[10px] tracking-[0.14em] uppercase">Streak & altitude</p>
@@ -258,7 +263,7 @@ export function CalendarBoard({
             <div className="h-px bg-paper" style={{ width: `${snapshot.levelProgress}%` }} />
           </div>
           <p className="mt-2 text-[10px] text-paper/60">{snapshot.xpToNextLevel.toLocaleString()} XP to next camp</p>
-          <Button asChild variant="outline" size="sm" className="mt-4 w-full border-paper/40 text-paper hover:border-paper hover:text-paper">
+          <Button asChild variant="outline" size="sm" className="mt-4 w-full border-white/40 text-white hover:border-white hover:text-white">
             <Link href="/progress">See the mountain</Link>
           </Button>
         </div>
@@ -286,19 +291,23 @@ function TickRow({
       aria-pressed={checked}
       className={cn(
         "flex w-full items-center gap-3 border px-3 py-2 text-left transition-colors disabled:opacity-50",
-        checked ? "border-ink bg-muted" : "border-hairline hover:border-ink/50",
+        checked
+          ? `${refItem.tone.border} ${refItem.tone.soft}`
+          : "border-hairline hover:border-blue-200 hover:bg-blue-50/30",
       )}
     >
       <span
         className={cn(
           "flex size-5 shrink-0 items-center justify-center border",
-          checked ? "border-ink bg-ink text-paper" : "border-hairline text-transparent",
+          checked
+            ? `${refItem.tone.dot} border-transparent text-white`
+            : "border-hairline text-transparent",
         )}
       >
         <Check className="size-3" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-xs">{refItem.name}</span>
+        <span className={cn("block truncate text-xs", checked && refItem.tone.text)}>{refItem.name}</span>
         <span className="text-[10px] text-ink-3">
           {refItem.kind === "SKILL" ? "Skill practice" : "Goal move"}
         </span>

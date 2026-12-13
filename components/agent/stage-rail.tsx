@@ -25,15 +25,15 @@ export function StageRail({
             <div key={stage} className="flex-1">
               <div
                 className={cn(
-                  "h-px w-full",
-                  complete || active ? "bg-ink" : "bg-hairline",
+                  "h-1 w-full rounded-full",
+                  complete || active ? "bg-primary" : "bg-hairline",
                   active && "animate-pulse",
                 )}
               />
               <p
                 className={cn(
                   "mt-2 hidden text-[9px] tracking-[0.12em] uppercase md:block",
-                  active ? "text-ink" : "text-ink-3",
+                  active ? "text-primary" : "text-ink-3",
                 )}
               >
                 {STAGE_LABELS[stage]}

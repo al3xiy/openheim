@@ -101,8 +101,8 @@ export function Sidebar({
                       onClick={onClose}
                       title={collapsed ? item.label : undefined}
                       className={cn(
-                        "flex items-center gap-3 border-l border-transparent px-3 py-2 text-[13px] text-ink-2 transition-colors hover:text-ink",
-                        active && "border-ink text-ink",
+                        "flex items-center gap-3 rounded-lg px-3 py-2 text-[13px] text-ink-2 transition-colors hover:bg-muted hover:text-ink",
+                        active && "bg-sidebar-accent font-medium text-sidebar-accent-foreground hover:bg-sidebar-accent",
                         collapsed && "justify-center px-0",
                       )}
                     >

@@ -25,7 +25,7 @@ export default async function PlanPage({ params }: { params: Promise<{ id: strin
   if (!plan) notFound()
 
   return (
-    <div className="max-w-3xl">
+    <div className="w-full">
       <PageHeader title={plan.title} description={plan.objective}>
         <PlanActions planId={plan.id} status={plan.status} />
       </PageHeader>

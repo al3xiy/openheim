@@ -42,7 +42,16 @@ export function ActivateSwitch({
         aria-label="Activate the research agent"
       />
       {label ? (
-        <span className="label-caps">{active ? "Active" : "Activate"}</span>
+        <span
+          className={cn(
+            "rounded-lg border px-2 py-0.5 text-[10px] font-semibold tracking-[0.1em] uppercase",
+            active
+              ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+              : "border-hairline bg-muted text-ink-3",
+          )}
+        >
+          {active ? "Active" : "Activate"}
+        </span>
       ) : null}
     </div>
   )

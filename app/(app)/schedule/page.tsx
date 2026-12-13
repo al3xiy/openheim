@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/page-header"
 import { HairlineCard } from "@/components/ui/card"
 import { ActivateSwitch } from "@/components/shell/activate-switch"
 import { SendTimeDialog } from "@/components/shell/send-time-dialog"
+import { Badge } from "@/components/ui/badge"
 import { PendingSendCard } from "@/components/shell/pending-send-card"
 import { TestHelpers } from "@/components/schedule/test-helpers"
 
@@ -121,9 +122,9 @@ export default async function SchedulePage() {
               <div key={entry.label} className="flex items-baseline justify-between border-b border-hairline py-2 text-sm">
                 <span className="font-mono text-xs">{localParts(entry.at, settings.timezone).humanShort}</span>
                 <span className="font-mono text-xs text-ink-3">{entry.label.slice(11)}</span>
-                <span className="text-[10px] uppercase text-ink-3">
+                <Badge variant={settings.active ? "success" : "muted"}>
                   {settings.active ? "scheduled" : "inactive"}
-                </span>
+                </Badge>
               </div>
             ))}
           </div>
@@ -143,9 +144,14 @@ export default async function SchedulePage() {
                   {localParts(run.startedAt, settings.timezone).timeLabel}
                 </span>
                 <span className="text-xs uppercase tracking-[0.1em] text-ink-3">{run.trigger}</span>
-                <span className="text-xs">{run.status}{run.error ? ` · ${run.error}` : ""}</span>
+                <span className="flex flex-wrap items-center gap-2 text-xs">
+                  <Badge variant={run.status === "SENT" ? "success" : run.status === "FAILED" ? "danger" : run.status === "CANCELLED" ? "muted" : "info"}>
+                    {run.status}
+                  </Badge>
+                  {run.error ? <span className="text-ink-3">{run.error}</span> : null}
+                </span>
                 {run.reportId ? (
-                  <Link href={`/reports/${run.reportId}`} className="text-xs border-b border-ink">
+                  <Link href={`/reports/${run.reportId}`} className="text-xs border-b border-primary text-primary">
                     report →
                   </Link>
                 ) : null}
