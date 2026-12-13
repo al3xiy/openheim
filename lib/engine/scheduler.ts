@@ -1,6 +1,6 @@
 import { and, eq, inArray, lt, sql } from "drizzle-orm"
 import { getDb } from "@/db"
-import { reports, runs, runEvents, type Settings } from "@/db/schema"
+import { reports, runs, runEvents, type Run, type Settings } from "@/db/schema"
 import { getSettings } from "@/lib/settings"
 import { localDateString, zonedInstant } from "@/lib/time"
 import { resolveSendTime } from "@/lib/dispatch/resolveSendTime"
@@ -40,6 +40,21 @@ export function pickDueSlot(
 
 export function scheduleSendAt(settings: Settings, slot: SlotPlan): Date | null {
   return settings.holdUntilDeliveryTime ? slot.deliverAt : null
+}
+
+export const MISSED_WINDOW_MS = 3 * 3_600_000
+
+/** A READY report whose send time passed more than three hours ago is late. */
+export function isMissedSendWindow(
+  run: Pick<Run, "status" | "sendRequested" | "sendAt">,
+  now: Date,
+): boolean {
+  return (
+    run.status === "READY" &&
+    run.sendRequested &&
+    run.sendAt != null &&
+    run.sendAt.getTime() < now.getTime() - MISSED_WINDOW_MS
+  )
 }
 
 export type TickResult = { ok: boolean; actions: string[] }
@@ -103,10 +118,11 @@ export async function runTick(budgetMs = 240_000): Promise<TickResult> {
       and(
         eq(runs.status, "READY"),
         eq(runs.sendRequested, true),
-        lt(runs.sendAt, new Date(now.getTime() - 3 * 3_600_000)),
+        lt(runs.sendAt, new Date(now.getTime() - MISSED_WINDOW_MS)),
       ),
     )
   for (const run of missed) {
+    if (!isMissedSendWindow(run, now)) continue
     await db
       .update(runs)
       .set({ status: "FAILED", error: "missed window", finishedAt: now })

@@ -8,6 +8,8 @@ export const sectionKeySchema = z.enum([
   "dev",
   "voices",
   "business",
+  "kenya",
+  "global",
 ])
 
 export const ringSchema = z.enum(["ADOPT", "TRIAL", "ASSESS", "HOLD"])
@@ -33,12 +35,32 @@ export const reportItemSchema = z.object({
   source: z.string(),
   url: z.string(),
   publishedAt: z.string().optional(),
+  kenyaAngle: z.string().optional(),
+  globalOverlap: z.string().optional(),
 })
 
 export const reportSectionSchema = z.object({
   key: sectionKeySchema,
   title: z.string(),
   items: z.array(reportItemSchema),
+})
+
+export const reportProgressSchema = z.object({
+  actionsDone: z.number().int().nonnegative().default(0),
+  actionsOpen: z.number().int().nonnegative().default(0),
+  goalsAdvanced: z.number().int().nonnegative().default(0),
+  skillsImproved: z.number().int().nonnegative().default(0),
+  streakDays: z.number().int().nonnegative().default(0),
+  xp: z.number().int().nonnegative().default(0),
+  level: z.number().int().positive().default(1),
+  altitude: z.number().int().nonnegative().default(0),
+  achievements: z.array(z.string()).default([]),
+})
+
+export const reportQuoteSchema = z.object({
+  text: z.string(),
+  author: z.string(),
+  role: z.string().optional(),
 })
 
 export const reportJSONSchema = z.object({
@@ -52,6 +74,7 @@ export const reportJSONSchema = z.object({
     sentiment: z.number().min(-1).max(1),
   }),
   sections: z.array(reportSectionSchema).default([]),
+  keyTakeaways: z.array(z.string()).default([]),
   sentimentBoard: z
     .array(
       z.object({
@@ -113,6 +136,8 @@ export const reportJSONSchema = z.object({
         whyNow: z.string(),
         effort: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)]),
         firstStep: z.string(),
+        kenyanNiche: z.string().optional(),
+        globalPotential: z.string().optional(),
       }),
     )
     .default([]),
@@ -133,6 +158,8 @@ export const reportJSONSchema = z.object({
       }),
     )
     .default([]),
+  progress: reportProgressSchema.optional(),
+  quote: reportQuoteSchema.optional(),
   coverageNote: z.string().optional(),
 })
 

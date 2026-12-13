@@ -1,7 +1,8 @@
 import { timingSafeEqual } from "node:crypto"
 import type { NextRequest } from "next/server"
+import { PASSCODE_COOKIE } from "@/lib/passcode"
+import { getPasscodeGuard, verifyCookieForGuard } from "@/lib/passcode-store"
 import { env } from "@/lib/env"
-import { PASSCODE_COOKIE, verifyPasscodeToken } from "@/lib/passcode"
 
 function constantTimeEqual(a: string, b: string): boolean {
   const left = Buffer.from(a)
@@ -18,7 +19,9 @@ export function hasBearerSecret(request: NextRequest): boolean {
 }
 
 export async function hasPasscodeCookie(request: NextRequest): Promise<boolean> {
-  return verifyPasscodeToken(request.cookies.get(PASSCODE_COOKIE)?.value)
+  const guard = await getPasscodeGuard()
+  if (!guard.enabled) return true
+  return verifyCookieForGuard(guard, request.cookies.get(PASSCODE_COOKIE)?.value)
 }
 
 /** Cron/engine endpoints accept the Bearer secret or a valid passcode cookie. */

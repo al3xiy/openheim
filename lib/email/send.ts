@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm"
+import { and, eq } from "drizzle-orm"
 import { Resend } from "resend"
 import { getDb } from "@/db"
 import { reports, runs, type Report, type Run } from "@/db/schema"
@@ -14,8 +14,8 @@ export type SendOutcome =
   | { result: "never" }
   | { result: "failed"; error: string }
 
-function subjectFor(report: Report, headline: string): string {
-  const parts = localParts(new Date(`${report.localDate}T12:00:00Z`))
+function subjectFor(report: Report, headline: string, timezone: string): string {
+  const parts = localParts(new Date(`${report.localDate}T12:00:00Z`), timezone)
   return `Openheim · ${parts.weekdayShort} ${parts.day} ${parts.monthShort} · ${headline}`
 }
 
@@ -29,7 +29,7 @@ async function deliver(report: Report, settings: Awaited<ReturnType<typeof getSe
     {
       from,
       to,
-      subject: subjectFor(report, report.headline),
+      subject: subjectFor(report, report.headline, settings.timezone),
       html: report.html,
       text: report.text,
     },
@@ -56,10 +56,11 @@ export async function maybeSendRun(runId: string, now = new Date()): Promise<Sen
   if (decision === "wait") return { result: "wait" }
   if (!run.reportId) return { result: "wait" }
 
+  // Conditional transition: only one caller can win READY → SENDING.
   const [claimed] = await db
     .update(runs)
     .set({ status: "SENDING" })
-    .where(eq(runs.id, runId))
+    .where(and(eq(runs.id, runId), eq(runs.status, "READY")))
     .returning({ id: runs.id, reportId: runs.reportId })
   if (!claimed) return { result: "wait" }
 

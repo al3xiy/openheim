@@ -1,21 +1,23 @@
 # Openheim
 
-A calm, black-and-white agentic research desk. Every day it searches the AI and software world, writes a short newspaper-style report, emails it to one reader in Nairobi, and files the findings as actions, plans, research questions, radar entries and product ideas.
+A calm, black-and-white agentic research desk. Every day it searches the AI and software world through a **Kenya-first, global-next** lens, writes a newspaper-style report, emails it to one reader in Nairobi, and files the findings as actions, plans, research questions, radar entries and product ideas.
 
-Stack: Next.js (App Router) · Tailwind v4 · Drizzle ORM + Neon Postgres · Groq (free tier) · Resend · React Email · Recharts.
+The original monochrome visual design and newspaper email are authoritative. The later colour/dark-theme redesign was rejected and removed. The functional additions remain: a progress mountain, a daily momentum calendar, project dossiers with a Kenya/global market lens, and a full passcode flow — all in the original monochrome language.
+
+Stack: Next.js (App Router) · Tailwind v4 · shadcn/ui · Drizzle ORM + Neon Postgres · Groq (free tier) · Resend · React Email · Recharts.
 
 ## Local setup
 
 ```bash
 pnpm install
-cp .env.example .env        # fill DATABASE_URL, DIRECT_URL, GROQ_API_KEY, RESEND_API_KEY, EMAIL_TO, CRON_SECRET
+cp .env.example .env        # DATABASE_URL, DIRECT_URL, GROQ_API_KEY, RESEND_API_KEY, EMAIL_TO, CRON_SECRET
 pnpm db:generate            # generate migrations (already committed)
 pnpm db:migrate             # apply to Neon via DIRECT_URL
-pnpm db:seed                # topics, watchlist, feeds, goals, skills, settings
+pnpm db:seed                # topics, Kenyan watchlist, feeds, goals, skills, settings
 pnpm dev
 ```
 
-Open http://localhost:3000. If `APP_PASSCODE` is set you will land on `/unlock`.
+Open http://localhost:3000. Set a passcode from **Settings → Passcode & gate** (or visit `/unlock`) before sharing the URL.
 
 Useful commands:
 
@@ -25,7 +27,7 @@ pnpm test
 pnpm db:studio
 ```
 
-The sample email template is previewable at `/dev/email-preview` outside production.
+The sample report email is previewable at `/dev/email-preview` outside production.
 
 ## How it works
 
@@ -33,7 +35,30 @@ The sample email template is previewable at `/dev/email-preview` outside product
 - **Send time** offers Now, In N minutes, At a time and Daily times. One-off sends work with Activate off — that is the test path.
 - A run is a database row advanced in resumable slices by any trigger (browser, self-chain, external tick). A lease prevents double-processing.
 - Every external call is wrapped: failures become run events, never crashes.
-- The agent console shows the live event log; every run is replayable and downloadable as JSON.
+- The agent console shows a live mission-control view; every run is replayable and downloadable as JSON.
+- New reports carry **key takeaways, Kenya angles, global overlaps, a progress snapshot and a quote** from a computer-science pioneer.
+
+## The desk
+
+- **Overview** — status, latest edition, desk state and the Kenya/global lens.
+- **Agent** — live mission control, stage rail, activity log and findings.
+- **Reports** — archive and a hierarchical web edition with progress and quote.
+- **Actions / Plans / Research queue / Radar** — the work coming out of each edition.
+- **Projects** — a Kenya-first product lab. Every project has a market-lens detail page with Kenya fit, global potential, notes, stage history and linked actions.
+- **Growth / The climb / Calendar** — goals, skills, an endless monochrome mountain and a daily tick calendar with streaks and XP.
+- **Schedule / Sources / Models / Settings** — timing, feeds and quotas, Groq chain, profile, passcode and budgets.
+
+## Passcode & desk gate
+
+The app is single-user. The gate supports:
+
+- **Set passcode** from Settings or the first visit to `/unlock`.
+- **Change / remove** with the current passcode.
+- **Forgot passcode** using the one-time recovery code generated when the passcode is set.
+- **Lock the desk** to clear the session cookie.
+- `APP_PASSCODE` remains a deployment-level fallback and cannot be removed from the UI.
+
+Passcodes are stored as salted PBKDF2 hashes. Sessions are HMAC-signed httpOnly cookies and are invalidated when the passcode changes. The proxy checks the database-backed passcode on every request; cron routes remain Bearer-secret protected.
 
 ## Scheduling
 
@@ -52,10 +77,10 @@ Vercel Hobby cron runs once a day, so custom delivery times use an external free
 5. Run `pnpm db:migrate && pnpm db:seed` once against production.
 6. Create the external tick job; confirm the Vercel catch-up cron appears.
 7. Smoke test: Activate → search starts → report prepared → email arrives → rate it.
-8. Set daily delivery times on `/schedule`, leave Activate on, confirm exactly one email per slot.
+8. Set a passcode, set daily delivery times on `/schedule`, leave Activate on, confirm exactly one email per slot.
 
 ## Notes
 
-- No authentication in v1. Set `APP_PASSCODE` before deploying; cron endpoints use the Bearer secret.
+- The app is designed for one reader. Passcode gate strongly recommended; cron endpoints use the Bearer secret.
 - Free-tier limits (Groq, Resend, Tavily/Exa/Serper, Neon) are used conservatively by design. Models churn: the chain, fallback and refresh live under `/models`.
-- Decisions taken during the build are logged in `DECISIONS.md`; the source blueprint is `Blueprint.md`.
+- Decisions taken during the build are logged in `DECISIONS.md`; the source blueprint is `Blueprint.md`, with the v1.1 addendum in §21.

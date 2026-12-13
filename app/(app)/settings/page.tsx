@@ -1,11 +1,11 @@
 import { getSettings } from "@/lib/settings"
 import { providerStatus } from "@/lib/env"
+import { getPasscodeState } from "@/lib/passcode-store"
 import { PageHeader } from "@/components/page-header"
-import { HairlineCard } from "@/components/ui/card"
+import { PasscodeForm } from "@/components/settings/passcode-form"
 import {
   BudgetForm,
   EmailForm,
-  LockButton,
   ProfileForm,
   TimezoneForm,
 } from "@/components/settings/settings-forms"
@@ -14,12 +14,14 @@ export const dynamic = "force-dynamic"
 
 export default async function SettingsPage() {
   const settings = await getSettings()
+  const passcode = await getPasscodeState()
   const providers: { label: string; on: boolean }[] = [
     { label: "Database", on: providerStatus.database },
     { label: "Groq", on: providerStatus.groq },
     { label: "Resend", on: providerStatus.resend },
     { label: "Email recipient", on: Boolean(settings.recipientEmail || providerStatus.email) },
     { label: "Cron secret", on: providerStatus.cron },
+    { label: "Passcode", on: passcode.enabled },
     { label: "Tavily", on: providerStatus.tavily },
     { label: "Exa", on: providerStatus.exa },
     { label: "Serper", on: providerStatus.serper },
@@ -49,10 +51,10 @@ export default async function SettingsPage() {
             </span>
           ))}
         </div>
-        {!providerStatus.passcode ? (
+        {!passcode.enabled ? (
           <p className="border border-ink p-4 text-sm">
-            APP_PASSCODE is not set. Anyone with the URL can trigger runs and spend the free quotas. Set it before
-            deploying.
+            No passcode is set. Anyone with the URL can trigger runs and spend the free quotas. Set one below
+            before sharing the app.
           </p>
         ) : null}
       </section>
@@ -84,17 +86,15 @@ export default async function SettingsPage() {
       </section>
 
       <section className="space-y-5 border-t border-hairline pt-8">
-        <p className="label-caps">Gate</p>
-        <div className="flex flex-wrap items-center gap-4">
-          <HairlineCard className="flex-1">
-            <p className="text-sm">
-              {providerStatus.passcode
-                ? "Passcode gate is ON. The cookie lasts 30 days."
-                : "Passcode gate is OFF. Set APP_PASSCODE in .env to protect the desk."}
-            </p>
-          </HairlineCard>
-          {providerStatus.passcode ? <LockButton /> : null}
-        </div>
+        <p className="label-caps">Passcode &amp; gate</p>
+        <PasscodeForm
+          state={{
+            enabled: passcode.enabled,
+            source: passcode.source,
+            hasRecovery: passcode.hasRecovery,
+            updatedAt: passcode.updatedAt ? passcode.updatedAt.toISOString() : null,
+          }}
+        />
       </section>
 
       <section className="space-y-4 border-t border-hairline pt-8">

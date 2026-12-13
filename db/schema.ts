@@ -85,6 +85,10 @@ export const settings = pgTable("settings", {
   dailySearchBudget: integer("daily_search_budget").notNull().default(20),
   maxArticlesPerReport: integer("max_articles_per_report").notNull().default(30),
   maxTestRunsPerDay: integer("max_test_runs_per_day").notNull().default(10),
+  passcodeHash: text("passcode_hash"),
+  passcodeSalt: text("passcode_salt"),
+  passcodeRecoveryHash: text("passcode_recovery_hash"),
+  passcodeUpdatedAt: ts("passcode_updated_at"),
   updatedAt: ts("updated_at")
     .notNull()
     .defaultNow()
@@ -250,6 +254,9 @@ export const products = pgTable("products", {
   stage: productStage("stage").notNull().default("IDEA"),
   mrrUsd: real("mrr_usd").notNull().default(0),
   notes: text("notes"),
+  kenyaFit: integer("kenya_fit").notNull().default(3),
+  globalPotential: integer("global_potential").notNull().default(3),
+  marketNotes: text("market_notes"),
   stageHistory: jsonb("stage_history")
     .$type<{ stage: string; at: string }[]>()
     .notNull()
@@ -329,6 +336,26 @@ export const dailyLogs = pgTable("daily_logs", {
   note: text("note"),
 })
 
+/**
+ * One tick per tracked skill/goal per day. Powers the calendar, streaks and
+ * the endless-climb altitude.
+ */
+export const progressTicks = pgTable(
+  "progress_ticks",
+  {
+    id: pk(),
+    localDate: text("local_date").notNull(),
+    kind: text("kind").notNull(), // SKILL | GOAL
+    refId: text("ref_id").notNull(),
+    note: text("note"),
+    createdAt: created(),
+  },
+  (t) => [
+    uniqueIndex("progress_ticks_day_ref").on(t.localDate, t.kind, t.refId),
+    index("progress_ticks_day").on(t.localDate),
+  ],
+)
+
 export const reportFeedback = pgTable("report_feedback", {
   id: pk(),
   reportId: text("report_id")
@@ -385,6 +412,7 @@ export type Achievement = typeof achievements.$inferSelect
 export type Skill = typeof skills.$inferSelect
 export type SkillRating = typeof skillRatings.$inferSelect
 export type DailyLog = typeof dailyLogs.$inferSelect
+export type ProgressTick = typeof progressTicks.$inferSelect
 export type ReportFeedback = typeof reportFeedback.$inferSelect
 export type ModelUsage = typeof modelUsage.$inferSelect
 export type SearchUsage = typeof searchUsage.$inferSelect

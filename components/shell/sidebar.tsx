@@ -5,12 +5,14 @@ import { usePathname } from "next/navigation"
 import {
   Bot,
   CalendarClock,
+  CalendarDays,
   CheckCircle2,
   Compass,
   Cpu,
   FileText,
   Gauge,
   ListChecks,
+  Mountain,
   Rss,
   Settings2,
   Target,
@@ -46,6 +48,8 @@ const GROUPS: { label: string; items: NavItem[] }[] = [
     label: "Growth",
     items: [
       { href: "/growth", label: "Growth", icon: TrendingUp },
+      { href: "/progress", label: "The climb", icon: Mountain },
+      { href: "/calendar", label: "Calendar", icon: CalendarDays },
       { href: "/growth/goals", label: "Goals", icon: Target },
       { href: "/growth/skills", label: "Skills", icon: Cpu },
       { href: "/growth/log", label: "Log", icon: FileText },

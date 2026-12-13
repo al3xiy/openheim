@@ -1,10 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server"
-import { PASSCODE_COOKIE, passcodeEnabled, verifyPasscodeToken } from "@/lib/passcode"
+import { PASSCODE_COOKIE } from "@/lib/passcode"
+import { getPasscodeGuard, verifyCookieForGuard } from "@/lib/passcode-store"
 
-const PUBLIC_PATHS = ["/unlock", "/api/unlock"]
+const PUBLIC_PATHS = ["/unlock"]
 
 export async function proxy(request: NextRequest) {
-  if (!passcodeEnabled()) return NextResponse.next()
+  const guard = await getPasscodeGuard()
+  if (!guard.enabled) return NextResponse.next()
   const { pathname } = request.nextUrl
 
   if (
@@ -18,7 +20,7 @@ export async function proxy(request: NextRequest) {
   }
 
   const token = request.cookies.get(PASSCODE_COOKIE)?.value
-  if (await verifyPasscodeToken(token)) return NextResponse.next()
+  if (await verifyCookieForGuard(guard, token)) return NextResponse.next()
 
   if (pathname.startsWith("/api/")) {
     return NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 })

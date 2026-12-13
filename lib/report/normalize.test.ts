@@ -1,11 +1,24 @@
 import { describe, expect, it } from "vitest"
 import sample from "@/fixtures/report.sample.json"
-import { normalizeReportDraft } from "./normalize"
+import { normalizeReportDraft, normalizeStoredReport } from "./normalize"
 import { reportJSONSchema } from "./schema"
 
 describe("reportJSONSchema", () => {
   it("accepts the committed email fixture", () => {
     expect(reportJSONSchema.safeParse(sample).success).toBe(true)
+  })
+})
+
+describe("normalizeStoredReport", () => {
+  it("fills defaults for editions stored before v1.1", () => {
+    const legacy = structuredClone(sample) as Record<string, unknown>
+    delete legacy.keyTakeaways
+    delete legacy.progress
+    delete legacy.quote
+    const normalized = normalizeStoredReport(legacy)
+    expect(normalized).not.toBeNull()
+    expect(normalized!.keyTakeaways).toEqual([])
+    expect(normalized!.sections.length).toBeGreaterThan(0)
   })
 })
 

@@ -74,7 +74,15 @@ export const curateStage: StageFn = async (ctx) => {
     items.push({
       type: "PROJECT",
       title: build.name,
-      detail: `${build.pitch} Customer: ${build.customer}. First step: ${build.firstStep}`,
+      detail: [
+        build.pitch,
+        `Customer: ${build.customer}.`,
+        build.kenyanNiche ? `Kenyan niche: ${build.kenyanNiche}.` : "",
+        build.globalPotential ? `Global potential: ${build.globalPotential}.` : "",
+        `First step: ${build.firstStep}`,
+      ]
+        .filter(Boolean)
+        .join(" "),
       horizon: "MONTH",
       impact: 4,
       effort: build.effort,

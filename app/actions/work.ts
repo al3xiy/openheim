@@ -154,11 +154,18 @@ export async function moveTechRingAction(
 
 const productStageSchema = z.enum(["IDEA", "VALIDATING", "BUILDING", "LAUNCHED", "PAYING"])
 
+function clampScore(value: number | undefined, fallback = 3): number {
+  return Math.max(1, Math.min(5, Math.round(value ?? fallback)))
+}
+
 export async function createProjectAction(input: {
   name: string
   pitch: string
   customer?: string
   notes?: string
+  kenyaFit?: number
+  globalPotential?: number
+  marketNotes?: string
 }): Promise<ActionResult & { productId?: string }> {
   if (!input.name.trim()) return { ok: false, message: "A name is required" }
   const [product] = await getDb()
@@ -168,12 +175,49 @@ export async function createProjectAction(input: {
       pitch: input.pitch.slice(0, 1000),
       customer: input.customer?.slice(0, 300) ?? null,
       notes: input.notes?.slice(0, 2000) ?? null,
+      kenyaFit: clampScore(input.kenyaFit),
+      globalPotential: clampScore(input.globalPotential),
+      marketNotes: input.marketNotes?.slice(0, 2000) ?? null,
       stage: "IDEA",
       stageHistory: [{ stage: "IDEA", at: new Date().toISOString() }],
     })
     .returning({ id: products.id })
   refreshWork()
   return { ok: true, message: "Project created", productId: product.id }
+}
+
+export async function updateProjectAction(input: {
+  id: string
+  name?: string
+  pitch?: string
+  customer?: string
+  mrrUsd?: number
+  notes?: string
+  kenyaFit?: number
+  globalPotential?: number
+  marketNotes?: string
+}): Promise<ActionResult> {
+  const db = getDb()
+  const rows = await db.select().from(products).where(eq(products.id, input.id)).limit(1)
+  const product = rows[0]
+  if (!product) return { ok: false, message: "Project not found" }
+  await db
+    .update(products)
+    .set({
+      name: input.name?.trim().slice(0, 200) || product.name,
+      pitch: input.pitch?.slice(0, 1000) ?? product.pitch,
+      customer: input.customer?.slice(0, 300) ?? product.customer,
+      mrrUsd: input.mrrUsd !== undefined ? Math.max(0, input.mrrUsd) : product.mrrUsd,
+      notes: input.notes?.slice(0, 4000) ?? product.notes,
+      kenyaFit: input.kenyaFit !== undefined ? clampScore(input.kenyaFit) : product.kenyaFit,
+      globalPotential:
+        input.globalPotential !== undefined ? clampScore(input.globalPotential) : product.globalPotential,
+      marketNotes: input.marketNotes?.slice(0, 4000) ?? product.marketNotes,
+    })
+    .where(eq(products.id, input.id))
+  refreshWork()
+  revalidatePath(`/projects/${input.id}`)
+  return { ok: true, message: "Project saved" }
 }
 
 export async function moveProjectStageAction(input: {
@@ -212,6 +256,9 @@ export async function promoteToProjectAction(itemId: string): Promise<ActionResu
     .values({
       name: item.title.slice(0, 200),
       pitch: item.detail.slice(0, 1000),
+      kenyaFit: 4,
+      globalPotential: 3,
+      marketNotes: item.detail.slice(0, 2000),
       stage: "IDEA",
       stageHistory: [{ stage: "IDEA", at: new Date().toISOString() }],
     })

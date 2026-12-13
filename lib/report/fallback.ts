@@ -22,6 +22,8 @@ const SECTION_ORDER: { key: ReportJSON["sections"][number]["key"]; title: string
   { key: "dev", title: "Dev tooling", match: /dev|next|type|python/i },
   { key: "voices", title: "Voices", match: /voice|theo|prime|karpathy|willison/i },
   { key: "business", title: "Business signal", match: /business|fund|saas|africa/i },
+  { key: "kenya", title: "Kenya lens", match: /kenya|nairobi|sacco|m-pesa|sme|agri|health|education|logistics/i },
+  { key: "global", title: "Global overlap", match: /global|europe|asia|america|market/i },
 ]
 
 export function fallbackReport(input: {
@@ -71,6 +73,10 @@ export function fallbackReport(input: {
       sentiment: lead?.sentiment ?? 0,
     },
     sections,
+    keyTakeaways: top
+      .slice(0, 3)
+      .map((finding) => finding.whyItMatters)
+      .filter(Boolean),
     sentimentBoard: [...topicScores.entries()].slice(0, 7).map(([topic, entry]) => ({
       topic,
       score: entry.total / entry.count,

@@ -17,6 +17,8 @@ const NAV = [
   { label: "Tech radar", href: "/radar" },
   { label: "Projects", href: "/projects" },
   { label: "Growth", href: "/growth" },
+  { label: "The climb", href: "/progress" },
+  { label: "Calendar", href: "/calendar" },
   { label: "Schedule", href: "/schedule" },
   { label: "Sources", href: "/sources" },
   { label: "Models", href: "/models" },

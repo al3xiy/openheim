@@ -11,6 +11,11 @@
     "sourceUrls": ["https://huggingface.co/Qwen"],
     "sentiment": 0.45
   },
+  "keyTakeaways": [
+    "A 24GB-card open model makes a private Kenyan-language assistant testable this week.",
+    "Cheaper 4-bit serving is the unlock for SMEs that cannot pay per-token cloud prices.",
+    "The coding-agent waitlist is marketing until an independent benchmark appears."
+  ],
   "sections": [
     {
       "key": "openweights",
@@ -20,6 +25,8 @@
           "title": "vLLM adds a faster quantized path",
           "summary": "The serving project merged a kernel change that improves throughput for 4-bit models on commodity GPUs. No new API surface.",
           "whyItMatters": "Cheaper inference per token expands what you can self-host for a single-user product.",
+          "kenyaAngle": "A Nairobi SME could run a private assistant on one GPU instead of paying per-token cloud prices.",
+          "globalOverlap": "The same cost floor applies to small businesses across Africa, South Asia and Latin America.",
           "sentiment": 0.3,
           "hype": 0.1,
           "importance": 4,
@@ -31,6 +38,8 @@
           "title": "llama.cpp release tightens memory use",
           "summary": "A new build reduces peak memory for long-context inference on CPU. Benchmarks are provided by the maintainers only.",
           "whyItMatters": "Local inference on a laptop becomes more predictable for offline research tooling.",
+          "kenyaAngle": "Works when the office internet is unreliable; test on the laptops you already own.",
+          "globalOverlap": "Offline-first AI is a shared opportunity across emerging markets.",
           "sentiment": 0.2,
           "hype": 0.15,
           "importance": 3,
@@ -48,12 +57,33 @@
           "title": "A coding-agent startup launches with a waitlist",
           "summary": "The demo is polished and the pricing is unannounced. No public benchmark or independent review yet.",
           "whyItMatters": "Watch, do not adopt: wait for a reproducible evaluation before changing your workflow.",
+          "kenyaAngle": "No direct Kenyan angle yet; the local opportunity is services that integrate proven agents into SMEs.",
+          "globalOverlap": "US developers are the first test market; emerging-market pricing will follow later.",
           "sentiment": 0.1,
           "hype": 0.85,
           "importance": 2,
           "kind": "RUMOUR",
           "source": "techcrunch.com",
           "url": "https://techcrunch.com"
+        }
+      ]
+    },
+    {
+      "key": "kenya",
+      "title": "Kenya lens",
+      "items": [
+        {
+          "title": "M-Pesa developer tooling is still the distribution moat",
+          "summary": "Payment integration remains the first hard step for Kenyan SaaS; the teams that productise it compound.",
+          "whyItMatters": "A reusable M-Pesa onboarding flow is a product, not just plumbing.",
+          "kenyaAngle": "Start with one repeatable checkout and reconciliation flow for SMEs.",
+          "globalOverlap": "Mobile-money integration patterns travel to Tanzania, Ghana and Kenya's diaspora.",
+          "sentiment": 0.5,
+          "hype": 0.1,
+          "importance": 5,
+          "kind": "OPINION",
+          "source": "safaricom.co.ke",
+          "url": "https://www.safaricom.co.ke"
         }
       ]
     }
@@ -83,10 +113,12 @@
     {
       "name": "Self-hosted research cache",
       "pitch": "A local-first article store with summaries, so research survives outages.",
-      "customer": "Solo builders who read daily but lose their notes.",
+      "customer": "Solo builders and small Nairobi agencies who read daily but lose their notes.",
       "whyNow": "Cheap local inference makes private summarisation practical.",
       "effort": 2,
-      "firstStep": "Store one week of links with excerpts in Postgres."
+      "firstStep": "Store one week of links with excerpts in Postgres.",
+      "kenyanNiche": "Offline-first research for SMEs with unreliable connectivity.",
+      "globalPotential": "A local-first knowledge product for emerging-market consultancies."
     }
   ],
   "researchNext": [
@@ -96,5 +128,21 @@
     { "name": "vLLM", "ring": "TRIAL", "why": "Serving path is improving quickly; test with one model." },
     { "name": "Coding-agent startups", "ring": "ASSESS", "why": "Demos are ahead of evidence." }
   ],
+  "progress": {
+    "actionsDone": 12,
+    "actionsOpen": 7,
+    "goalsAdvanced": 4,
+    "skillsImproved": 3,
+    "streakDays": 9,
+    "xp": 1480,
+    "level": 3,
+    "altitude": 4730,
+    "achievements": ["Shipped the Openheim research loop", "First paying customer interview"]
+  },
+  "quote": {
+    "text": "The best way to predict the future is to invent it.",
+    "author": "Alan Kay",
+    "role": "Computer scientist · Xerox PARC"
+  },
   "coverageNote": "Sample fixture — X coverage unavailable; 2 feeds failed."
 }

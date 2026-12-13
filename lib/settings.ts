@@ -19,6 +19,10 @@ export function fallbackSettings(): Settings {
     dailySearchBudget: 20,
     maxArticlesPerReport: 30,
     maxTestRunsPerDay: 10,
+    passcodeHash: null,
+    passcodeSalt: null,
+    passcodeRecoveryHash: null,
+    passcodeUpdatedAt: null,
     updatedAt: new Date(),
   }
 }

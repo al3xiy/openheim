@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import type { Settings } from "@/db/schema"
 import { fallbackSettings } from "@/lib/settings"
-import { computeSlotPlans, pickDueSlot, scheduleSendAt } from "./scheduler"
+import { computeSlotPlans, isMissedSendWindow, pickDueSlot, scheduleSendAt } from "./scheduler"
 
 function settings(overrides: Partial<Settings> = {}): Settings {
   return { ...fallbackSettings(), deliveryTimes: ["07:00"], leadMinutes: 25, holdUntilDeliveryTime: true, ...overrides }
@@ -45,6 +45,44 @@ describe("pickDueSlot", () => {
     const now = new Date("2026-12-14T03:40:00.000Z")
     expect(pickDueSlot(settings({ active: true }), now, new Set(["2026-12-14@07:00"]))).toBeNull()
     expect(pickDueSlot(settings({ active: true }), now, new Set())).not.toBeNull()
+  })
+})
+
+describe("isMissedSendWindow", () => {
+  const now = new Date("2026-12-14T10:00:00.000Z")
+
+  it("flags a READY send more than three hours late", () => {
+    expect(
+      isMissedSendWindow(
+        { status: "READY", sendRequested: true, sendAt: new Date("2026-12-14T06:59:59.000Z") },
+        now,
+      ),
+    ).toBe(true)
+  })
+
+  it("keeps the window open inside three hours", () => {
+    expect(
+      isMissedSendWindow(
+        { status: "READY", sendRequested: true, sendAt: new Date("2026-12-14T07:01:00.000Z") },
+        now,
+      ),
+    ).toBe(false)
+  })
+
+  it("ignores unsent, sent and undated runs", () => {
+    expect(
+      isMissedSendWindow(
+        { status: "READY", sendRequested: false, sendAt: new Date("2026-12-14T06:00:00.000Z") },
+        now,
+      ),
+    ).toBe(false)
+    expect(
+      isMissedSendWindow(
+        { status: "SENT", sendRequested: true, sendAt: new Date("2026-12-14T06:00:00.000Z") },
+        now,
+      ),
+    ).toBe(false)
+    expect(isMissedSendWindow({ status: "READY", sendRequested: true, sendAt: null }, now)).toBe(false)
   })
 })
 

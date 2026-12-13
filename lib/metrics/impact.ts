@@ -25,8 +25,12 @@ export function computeImpactScore(input: {
   skillGainNorm: number
   shippedNorm: number
 }): number {
+  const clamp = (value: number) => Math.max(0, Math.min(1, value))
   return Math.round(
-    100 * (0.4 * input.actionCompletionRate + 0.3 * input.skillGainNorm + 0.3 * input.shippedNorm),
+    100 *
+      (0.4 * clamp(input.actionCompletionRate) +
+        0.3 * clamp(input.skillGainNorm) +
+        0.3 * clamp(input.shippedNorm)),
   )
 }
 
@@ -34,7 +38,7 @@ export function weeklyImpact(input: {
   weeks: number
   now?: Date
   actions: { status: string; completedAt: Date | null; createdAt: Date }[]
-  skillRatings: { level: number; at: Date }[]
+  skillRatings: { level: number; at: Date; skillId?: string }[]
   achievements: { category: string; at: Date }[]
   shippedTarget?: number
 }): WeeklyImpact[] {
@@ -55,14 +59,14 @@ export function weeklyImpact(input: {
     const bySkill = new Map<string, { first: number; last: number }>()
     const ratingsWithSkill = input.skillRatings.filter((rating) => rating.at < end)
     for (const rating of ratingsWithSkill) {
-      const key = String((rating as { skillId?: string }).skillId ?? "")
+      const key = String(rating.skillId ?? "")
       const entry = bySkill.get(key)
       if (!entry) bySkill.set(key, { first: rating.level, last: rating.level })
       else entry.last = rating.level
     }
     let skillDelta = 0
     for (const entry of bySkill.values()) skillDelta += entry.last - entry.first
-    const skillGainNorm = Math.min(1, skillDelta / 5)
+    const skillGainNorm = Math.max(0, Math.min(1, skillDelta / 5))
 
     const shipped = input.achievements.filter(
       (achievement) =>

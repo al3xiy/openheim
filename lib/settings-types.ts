@@ -4,12 +4,12 @@ export type ProfileContext = Settings["profileContext"]
 export type ModelChain = { fast: string[]; smart: string[]; fallback: string[] }
 
 export const DEFAULT_PROFILE: ProfileContext = {
-  bio: "Alex Njoroge is a software engineer in Nairobi building toward senior agentic-AI and LLM-infrastructure work, and wants to ship paying SaaS products for businesses.",
+  bio: "Alex Njoroge is a Kenyan software engineer in Nairobi building toward senior agentic-AI and LLM-infrastructure work. He wants to ship paying SaaS products for Kenyan businesses that can expand across Africa and globally.",
   stack: ["Next.js", "React", "TypeScript", "Python", "Node.js"],
   goals: [
     "Become a senior Agentic-AI & LLM-infrastructure engineer",
     "Land a forward-deployed-engineering role",
-    "Ship paying products",
+    "Ship paying products with a Kenya-first, global-next lens",
   ],
   location: "Nairobi, Kenya (EAT, UTC+3)",
 }

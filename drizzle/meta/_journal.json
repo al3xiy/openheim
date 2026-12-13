@@ -8,6 +8,13 @@
       "when": 1797169563948,
       "tag": "0000_normal_owl",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797190471265,
+      "tag": "0001_known_human_cannonball",
+      "breakpoints": true
     }
   ]
 }

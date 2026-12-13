@@ -28,9 +28,36 @@ export default async function ProjectsPage() {
   return (
     <div>
       <PageHeader
-        title="Projects"
-        description="From idle idea to paying product. Move a card when reality changes, not when the pitch does."
+        title="Projects & MVPs"
+        description="From idle idea to paying product. Every idea is judged first on Kenyan market need and a Kenyan niche, then on whether it can travel globally."
       />
+
+      <section className="mb-12 grid gap-4 border-b border-hairline pb-8 sm:grid-cols-2 xl:grid-cols-4">
+        {[
+          {
+            title: "Kenyan market need",
+            detail: "Solves a paid problem for SMEs, SACCOs, fintechs, farmers, clinics, schools or logistics teams.",
+          },
+          {
+            title: "Kenyan niche",
+            detail: "Uses local distribution, trust, language, M-Pesa rails or regulation as a moat.",
+          },
+          {
+            title: "Global overlap",
+            detail: "Starts in Kenya, then travels to East Africa, the diaspora or other emerging markets.",
+          },
+          {
+            title: "Evidence before code",
+            detail: "One cheap test: a customer interview, landing page, manual run or pre-sale.",
+          },
+        ].map((lens) => (
+          <div key={lens.title} className="border border-hairline bg-paper p-4">
+            <p className="text-sm">{lens.title}</p>
+            <p className="mt-1 text-xs text-ink-3">{lens.detail}</p>
+          </div>
+        ))}
+      </section>
+
       {ideas.length ? (
         <section className="mb-12 space-y-3 border-b border-hairline pb-8">
           <p className="label-caps">Build-this ideas from recent editions</p>

@@ -8,6 +8,9 @@ import { type ReportJSON } from "@/lib/report/schema"
 import { normalizeReportDraft } from "@/lib/report/normalize"
 import { z } from "zod"
 import { fallbackReport } from "@/lib/report/fallback"
+import { quoteForDate } from "@/lib/report/quotes"
+import { getProgressSnapshot } from "@/lib/progress-data"
+import { toReportProgress } from "@/lib/progress"
 import { localDateString } from "@/lib/time"
 import { MAX_LLM_CALLS_PER_RUN, THIN_REPORT_THRESHOLD } from "../constants"
 import type { RunCursor } from "../types"
@@ -161,7 +164,29 @@ export const synthesizeStage: StageFn = async (ctx) => {
     })
   }
 
-  const finalReport = trimReport(report, 12 + 1)
+  const trimmed = trimReport(report, 12 + 1)
+  const keyTakeaways =
+    trimmed.keyTakeaways.length > 0
+      ? trimmed.keyTakeaways.slice(0, 5)
+      : trimmed.sections
+          .flatMap((section) => section.items)
+          .slice(0, 3)
+          .map((item) => item.whyItMatters || item.summary)
+          .filter(Boolean)
+
+  let progress = undefined
+  try {
+    progress = toReportProgress(await getProgressSnapshot())
+  } catch {
+    // Progress is a bonus; never fail an edition because the desk data is unavailable.
+  }
+
+  const finalReport: ReportJSON = {
+    ...trimmed,
+    keyTakeaways,
+    quote: quoteForDate(localDate),
+    progress,
+  }
   const [inserted] = await db
     .insert(reports)
     .values({

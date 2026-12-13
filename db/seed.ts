@@ -1,4 +1,5 @@
 import "dotenv/config"
+import { eq } from "drizzle-orm"
 import { getDb } from "./index"
 import { goals, settings, skills, sourceFeeds, topics, watchEntities } from "./schema"
 import { env } from "../lib/env"
@@ -59,6 +60,38 @@ const topicSeeds = [
     weight: 3,
     queries: ['"forward deployed engineer" AI', "AI engineer hiring trends", "LLM infrastructure jobs"],
   },
+  {
+    name: "Kenyan market needs & opportunities",
+    weight: 5,
+    queries: [
+      "Kenya SME software gap",
+      "M-Pesa developer opportunity",
+      "Nairobi fintech launch",
+      "Kenyan agriculture technology",
+      "Kenya health tech startup",
+    ],
+  },
+  {
+    name: "Global → Kenya opportunity overlaps",
+    weight: 5,
+    queries: [
+      "AI product opportunity Africa",
+      "vertical SaaS emerging markets",
+      "open source AI business model",
+      "Europe AI regulation opportunity",
+      "Asia AI hardware price collapse",
+    ],
+  },
+  {
+    name: "East African & African tech ecosystem",
+    weight: 4,
+    queries: [
+      "TechCabal funding news",
+      "African startup launch",
+      "Kenya startup funding",
+      "East Africa digital economy",
+    ],
+  },
 ]
 
 const entitySeeds: {
@@ -89,6 +122,17 @@ const entitySeeds: {
   { name: "ThePrimeagen", kind: "PERSON", handles: { youtube: "UC8ENHE5xdFSwx71u3fDH5Xw" } },
   { name: "Simon Willison", kind: "PERSON", handles: { site: "simonwillison.net" } },
   { name: "Andrej Karpathy", kind: "PERSON", handles: { x: "karpathy", youtube: "UCXUPKJO5MZQN11PqgIvyuvQ" } },
+  { name: "Safaricom", kind: "COMPANY", handles: { x: "SafaricomPLC", site: "safaricom.co.ke" } },
+  { name: "M-PESA", kind: "PROJECT", aliases: ["M-Pesa", "Mpesa"], handles: { site: "m-pesaafrica.com" } },
+  { name: "Equity Bank", kind: "COMPANY", handles: { x: "EquityGroup", site: "equitygroupholdings.com" } },
+  { name: "KCB", kind: "COMPANY", handles: { x: "KCBGroup", site: "kcbgroup.com" } },
+  { name: "Flutterwave", kind: "COMPANY", handles: { x: "theflutterwave", site: "flutterwave.com" } },
+  { name: "M-KOPA", kind: "COMPANY", handles: { x: "MKOPA", site: "m-kopa.com" } },
+  { name: "Twiga Foods", kind: "COMPANY", handles: { x: "TwigaFoods", site: "twigafoods.com" } },
+  { name: "Africa's Talking", kind: "COMPANY", handles: { x: "AfricasTalking", site: "africastalking.com" } },
+  { name: "Andela", kind: "COMPANY", handles: { x: "Andela", site: "andela.com" } },
+  { name: "iHub", kind: "COMPANY", handles: { site: "ihub.co.ke" } },
+  { name: "TechCabal", kind: "PUBLICATION", handles: { x: "TechCabal", site: "techcabal.com" } },
 ]
 
 const feedSeeds: { name: string; kind: string; url: string | null; config?: Record<string, unknown> }[] = [
@@ -106,6 +150,8 @@ const feedSeeds: { name: string; kind: string; url: string | null; config?: Reco
   { name: "ThePrimeagen", kind: "YOUTUBE", url: "UC8ENHE5xdFSwx71u3fDH5Xw" },
   { name: "r/LocalLLaMA", kind: "REDDIT", url: "https://www.reddit.com/r/LocalLLaMA/.rss" },
   { name: "r/MachineLearning", kind: "REDDIT", url: "https://www.reddit.com/r/MachineLearning/.rss" },
+  { name: "TechCabal", kind: "RSS", url: "https://techcabal.com/feed/" },
+  { name: "Rest of World", kind: "RSS", url: "https://restofworld.org/feed/latest/" },
 ]
 
 const goalSeeds: {
@@ -153,6 +199,27 @@ const goalSeeds: {
     target: 4,
     current: 0,
   },
+  {
+    title: "Launch a Kenya-first product that can grow across Africa and the diaspora",
+    kind: "LONG",
+    metricLabel: "paying customers",
+    target: 10,
+    current: 0,
+  },
+  {
+    title: "Build one AI workflow that solves a real Kenyan business problem",
+    kind: "SHORT",
+    metricLabel: "validated workflows",
+    target: 1,
+    current: 0,
+  },
+  {
+    title: "Map 20 Kenyan market needs and validate 5 with real users",
+    kind: "SHORT",
+    metricLabel: "validated needs",
+    target: 5,
+    current: 0,
+  },
 ]
 
 const skillSeeds = [
@@ -166,6 +233,9 @@ const skillSeeds = [
   { name: "Agent frameworks & MCP", group: "AI engineering" },
   { name: "Voice & speech models", group: "AI engineering" },
   { name: "Product & sales (customer discovery)", group: "Product" },
+  { name: "Kenyan market research & customer discovery", group: "Market" },
+  { name: "M-Pesa & fintech integrations", group: "Market" },
+  { name: "Cross-border & global go-to-market", group: "Market" },
 ]
 
 async function seed() {
@@ -186,13 +256,15 @@ async function seed() {
       holdUntilDeliveryTime: true,
       senderLabel: "Openheim",
       profileContext: {
-        bio: "Alex Njoroge is a software engineer in Nairobi aiming for senior agentic-AI and LLM-infrastructure roles and forward-deployed-engineering roles. He builds with Next.js, React, TypeScript, Python and Node.js, and wants to build paying SaaS and automations for businesses.",
-        stack: ["Next.js", "React", "TypeScript", "Python", "Node.js", "Postgres", "Drizzle"],
+        bio: "Alex Njoroge is a Kenyan software engineer in Nairobi aiming for senior agentic-AI and LLM-infrastructure roles and forward-deployed-engineering roles. He builds with Next.js, React, TypeScript, Python and Node.js, and wants to build paying SaaS and automations for Kenyan businesses that can expand across Africa and into global markets. He cares about M-Pesa/fintech, SMEs, agriculture, health, education, logistics and climate, and wants to spot Europe/US/Asia trends early enough to use them first in Kenya.",
+        stack: ["Next.js", "React", "TypeScript", "Python", "Node.js", "Postgres", "Drizzle", "M-Pesa APIs"],
         goals: [
           "Become a senior Agentic-AI & LLM-infrastructure engineer",
           "Land a forward-deployed-engineering role",
           "Ship and reach ~3 paying products by end of 2027",
           "Master the open-source AI stack",
+          "Build a Kenya-first product with global reach",
+          "Use global AI trends to solve Kenyan market needs first",
         ],
         location: "Nairobi, Kenya (EAT, UTC+3)",
       },
@@ -206,6 +278,32 @@ async function seed() {
       maxTestRunsPerDay: 10,
     })
     .onConflictDoNothing()
+
+  // Keep the reader lens current on re-seed without touching activation state,
+  // delivery times or budgets the user may have changed.
+  await db
+    .update(settings)
+    .set({
+      profileContext: {
+        bio: "Alex Njoroge is a Kenyan software engineer in Nairobi aiming for senior agentic-AI and LLM-infrastructure roles and forward-deployed-engineering roles. He builds with Next.js, React, TypeScript, Python and Node.js, and wants to build paying SaaS and automations for Kenyan businesses that can expand across Africa and into global markets. He cares about M-Pesa/fintech, SMEs, agriculture, health, education, logistics and climate, and wants to spot Europe/US/Asia trends early enough to use them first in Kenya.",
+        stack: ["Next.js", "React", "TypeScript", "Python", "Node.js", "Postgres", "Drizzle", "M-Pesa APIs"],
+        goals: [
+          "Become a senior Agentic-AI & LLM-infrastructure engineer",
+          "Land a forward-deployed-engineering role",
+          "Ship and reach ~3 paying products by end of 2027",
+          "Master the open-source AI stack",
+          "Build a Kenya-first product with global reach",
+          "Use global AI trends to solve Kenyan market needs first",
+        ],
+        location: "Nairobi, Kenya (EAT, UTC+3)",
+      },
+      modelChain: {
+        fast: ["openai/gpt-oss-20b"],
+        smart: ["openai/gpt-oss-120b"],
+        fallback: ["qwen/qwen3.8-27b", "openai/gpt-oss-20b"],
+      },
+    })
+    .where(eq(settings.id, 1))
 
   for (const t of topicSeeds) {
     await db.insert(topics).values(t).onConflictDoNothing()
@@ -223,24 +321,26 @@ async function seed() {
       })
       .onConflictDoNothing()
   }
+  const existingFeeds = new Set(
+    (await db.select({ name: sourceFeeds.name }).from(sourceFeeds)).map((row) => row.name),
+  )
   for (const f of feedSeeds) {
+    if (existingFeeds.has(f.name)) continue
     await db
       .insert(sourceFeeds)
       .values({ name: f.name, kind: f.kind, url: f.url, config: f.config ?? {}, enabled: true })
-      .onConflictDoNothing()
   }
+  const existingGoals = new Set((await db.select({ title: goals.title }).from(goals)).map((row) => row.title))
   for (const g of goalSeeds) {
-    await db
-      .insert(goals)
-      .values({
-        title: g.title,
-        kind: g.kind,
-        metricLabel: g.metricLabel ?? null,
-        target: g.target ?? null,
-        current: g.current ?? 0,
-        progressHistory: [],
-      })
-      .onConflictDoNothing()
+    if (existingGoals.has(g.title)) continue
+    await db.insert(goals).values({
+      title: g.title,
+      kind: g.kind,
+      metricLabel: g.metricLabel ?? null,
+      target: g.target ?? null,
+      current: g.current ?? 0,
+      progressHistory: [],
+    })
   }
   for (const s of skillSeeds) {
     await db.insert(skills).values(s).onConflictDoNothing()

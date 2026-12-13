@@ -9,6 +9,48 @@ import type { RunCursor } from "../types"
 import { isRunCancelled } from "../cancelled"
 import type { StageFn } from "./context"
 
+export type AnalystPayload = {
+  index: number
+  title: string
+  source: string
+  excerpt: string
+  topic: string
+}
+
+/** Each article must carry its own absolute index, not the batch start. */
+export function buildAnalystPayload(
+  batch: { title: string; source: string; excerpt?: string | null; topic?: string }[],
+  batchStart: number,
+): AnalystPayload[] {
+  return batch.map((candidate, offset) => ({
+    index: batchStart + offset,
+    title: candidate.title,
+    source: candidate.source,
+    excerpt: candidate.excerpt ?? "",
+    topic: candidate.topic ?? "General",
+  }))
+}
+
+/**
+ * Resolve a model-reported index to a position inside the current batch.
+ * Tolerates models that return absolute indexes, 0-based batch indexes, or
+ * duplicate indexes; duplicate answers fall back to their output order.
+ */
+export function resolveFindingPosition(
+  findingIndex: number,
+  batchStart: number,
+  batchLength: number,
+  used: Set<number>,
+  occurrence: number,
+): number | null {
+  const inBatch = (value: number) => value >= 0 && value < batchLength
+  const candidates = [findingIndex - batchStart, findingIndex, occurrence]
+  for (const candidate of candidates) {
+    if (inBatch(candidate) && !used.has(candidate)) return candidate
+  }
+  return null
+}
+
 export const analyzeStage: StageFn = async (ctx) => {
   const cursor: RunCursor = ctx.cursor
   const shortlist = (cursor.shortlist ?? []).slice(0, ANALYZE_LIMIT)
@@ -44,14 +86,7 @@ export const analyzeStage: StageFn = async (ctx) => {
       break
     }
     const batch = shortlist.slice(index, index + ANALYST_BATCH_SIZE)
-    const payload = batch.map((candidate, offset) => ({
-      index,
-      title: candidate.title,
-      source: candidate.source,
-      excerpt: candidate.excerpt ?? "",
-      topic: candidate.topic,
-      offset,
-    }))
+    const payload = buildAnalystPayload(batch, index)
     const result = await chatJSON({
       role: "fast",
       chain: ctx.settings.modelChain,
@@ -82,9 +117,17 @@ export const analyzeStage: StageFn = async (ctx) => {
     }
 
     const db = getDb()
-    for (const finding of result.data.findings) {
-      const relative = finding.index >= index ? finding.index - index : finding.index
-      const position = Math.max(0, Math.min(Math.floor(relative), batch.length - 1))
+    const used = new Set<number>()
+    for (const [occurrence, finding] of result.data.findings.entries()) {
+      const position = resolveFindingPosition(
+        Math.floor(finding.index),
+        index,
+        batch.length,
+        used,
+        occurrence,
+      )
+      if (position === null) continue
+      used.add(position)
       const candidate = batch[position]
       if (!candidate) continue
       const articleId = cursor.articleIds?.[candidate.url]

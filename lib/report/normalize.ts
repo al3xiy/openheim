@@ -8,6 +8,8 @@ const SECTION_KEYS: { key: ReportJSON["sections"][number]["key"]; match: RegExp 
   { key: "dev", match: /dev|tool|next|python|typescript/i },
   { key: "voices", match: /voice|people|theo|prime/i },
   { key: "business", match: /business|fund|saas|africa|market/i },
+  { key: "kenya", match: /kenya|nairobi|east africa|m-pesa|sacco/i },
+  { key: "global", match: /global|europe|america|asia|world/i },
 ]
 
 const KINDS = ["RELEASE", "RESEARCH", "OPINION", "TUTORIAL", "RUMOUR", "FUNDING", "OTHER"] as const
@@ -73,6 +75,13 @@ function sectionKey(value: unknown, title: string): ReportJSON["sections"][numbe
   return byTitle?.key ?? "models"
 }
 
+/** Older stored editions predate new fields; fill defaults before rendering. */
+export function normalizeStoredReport(raw: unknown): ReportJSON | null {
+  const parsed = reportJSONSchema.safeParse(raw)
+  if (parsed.success) return parsed.data
+  return normalizeReportDraft(raw)
+}
+
 export function normalizeReportDraft(raw: unknown): ReportJSON | null {
   const record = asRecord(raw)
   if (!record) return null
@@ -113,6 +122,8 @@ export function normalizeReportDraft(raw: unknown): ReportJSON | null {
         source: str(itemRecord.source ?? itemRecord.domain) || domain(itemUrl),
         url: itemUrl,
         publishedAt: str(itemRecord.publishedAt ?? itemRecord.published_at) || undefined,
+        kenyaAngle: str(itemRecord.kenyaAngle ?? itemRecord.kenya_angle) || undefined,
+        globalOverlap: str(itemRecord.globalOverlap ?? itemRecord.global_overlap) || undefined,
       })
     }
     if (items.length) sections.push({ key: sectionKey(sectionRecord.key, title), title, items })
@@ -198,6 +209,9 @@ export function normalizeReportDraft(raw: unknown): ReportJSON | null {
       whyNow: str(build?.whyNow ?? build?.why_now ?? ""),
       effort: Math.round(num(build?.effort, 3, 1, 5)) as 1 | 2 | 3 | 4 | 5,
       firstStep: str(build?.firstStep ?? build?.first_step ?? ""),
+      kenyanNiche: str(build?.kenyanNiche ?? build?.kenyan_niche ?? build?.kenya ?? "") || undefined,
+      globalPotential:
+        str(build?.globalPotential ?? build?.global_potential ?? build?.global ?? "") || undefined,
     })
   }
 
@@ -232,6 +246,10 @@ export function normalizeReportDraft(raw: unknown): ReportJSON | null {
       sentiment: num(leadRecord.sentiment, 0, -1, 1),
     },
     sections,
+    keyTakeaways: arr(record.keyTakeaways ?? record.key_takeaways ?? record.takeaways)
+      .map((entry) => str(entry))
+      .filter(Boolean)
+      .slice(0, 6),
     sentimentBoard,
     realityCheck:
       str(record.realityCheck ?? record.reality_check) ||
