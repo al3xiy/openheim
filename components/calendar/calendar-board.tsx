@@ -86,8 +86,8 @@ export function CalendarBoard({
   }
 
   return (
-    <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
-      <div className="border border-hairline bg-paper p-6">
+    <div className="grid min-w-0 gap-8 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="min-w-0 border border-hairline bg-paper p-6">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="label-caps text-primary">Monthly momentum</p>
@@ -110,7 +110,7 @@ export function CalendarBoard({
           </div>
         </div>
 
-        <div className="grid grid-cols-7 gap-1">
+        <div className="grid min-w-0 grid-cols-7 gap-1">
           {WEEKDAYS.map((day) => (
             <div key={day} className="pb-2 text-center text-[10px] font-semibold tracking-[0.12em] text-blue-700 uppercase">
               {day}
@@ -128,7 +128,7 @@ export function CalendarBoard({
                 type="button"
                 onClick={() => setSelected(day.date)}
                 className={cn(
-                  "relative flex min-h-[68px] flex-col border p-2 text-left transition-colors",
+                  "relative flex min-h-[68px] min-w-0 flex-col border p-2 text-left transition-colors",
                   day.inMonth ? (leadTone?.soft ?? "bg-paper") : "bg-muted/30 text-ink-3",
                   isSelected
                     ? "border-primary bg-blue-50/60 ring-2 ring-blue-100"
@@ -179,8 +179,8 @@ export function CalendarBoard({
         </div>
       </div>
 
-      <div className="space-y-6">
-        <HairlineCard>
+      <div className="min-w-0 space-y-6">
+        <HairlineCard className="min-w-0">
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="label-caps text-primary">Selected day</p>

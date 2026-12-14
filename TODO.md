@@ -93,3 +93,13 @@ Working checklist derived from the 2026-12-13 request. Each phase ends with
 - [x] Overview reduced to agent card + latest edition + four pulse cards
 - [x] Agent console reduced to run summary + stage rail + four counters + activity/findings
 - [x] Verified overview, agent console, reports and settings in Chrome after the polish
+
+## Phase I — Email, freshness, PDF, reset, mobile (2026-12-14)
+- [x] Email colour hierarchy: navy titles, slate body, blue links/labels, red lead label, amber reality check, green to-dos
+- [x] Logo (`public/android-chrome-512x512.png`) in email, web report and PDF
+- [x] Programmatic freshness filter (URL + near-identical headline) in score, analyse and synthesis
+- [x] PDF renderer + `/api/reports/[id]/pdf` + web/email download links
+- [x] `pnpm db:reset` keeps only today's latest report/run/findings/actions; old research/plans/products cleared
+- [x] DB reset run: 1 report, 1 run, 16 findings, 16 articles, 11 actions
+- [x] Mobile shell/top bar/calendar/report responsiveness checked at 390×844
+- [x] `pnpm test` 71 tests, lint, typecheck and build green

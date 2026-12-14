@@ -91,7 +91,7 @@ Rules:
 - Analyse project potential FIRST: for each strong signal, ask whether it points to a product, SaaS, MVP, automation or service. buildThis: 1-3 ideas, prioritising (a) Kenyan market needs, (b) a Kenyan niche, or (c) something that can flourish in Kenya and expand globally. Include customer, whyNow, effort 1-5, firstStep, kenyanNiche, globalPotential.
 - researchNext: 2-4 open questions.
 - techRadar: new/notable technologies with ring ADOPT|TRIAL|ASSESS|HOLD and why.
-- Do not repeat these recent lead stories unless there is a material update: ${JSON.stringify(input.historyHeadlines.slice(0, 3))}
+- Freshness is mandatory: never reuse a story, URL, or near-identical headline from a previous edition. These recent editions are context only, never material to repeat: ${JSON.stringify(input.historyHeadlines.slice(0, 7))}. If there is not enough new material, say so plainly and keep the edition short.
 - Open actions already on the desk (avoid duplicates): ${JSON.stringify(input.openActions.slice(0, 12))}
 ${input.thin ? "- Evidence is thin today. Say so plainly in the reality check; keep the edition short and honest." : ""}
 ${input.coverageNote ? `- Coverage note to include: ${input.coverageNote}` : ""}

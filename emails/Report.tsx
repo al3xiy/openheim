@@ -7,6 +7,7 @@ import {
   Heading,
   Hr,
   Html,
+  Img,
   Link,
   Preview,
   Row,
@@ -17,9 +18,21 @@ import type { ReportJSON } from "@/lib/report/schema"
 
 const serif = "Georgia, 'Times New Roman', serif"
 const sans = "Helvetica, Arial, sans-serif"
-const ink = "#0a0a0a"
-const muted = "#737373"
-const hairline = "#e5e5e5"
+const ink = "#0f172a"
+const headline = "#0b1f3a"
+const body = "#334155"
+const muted = "#64748b"
+const hairline = "#e2e8f0"
+const blue = "#2563eb"
+const green = "#047857"
+const greenSoft = "#f0fdf4"
+const greenBorder = "#bbf7d0"
+const amber = "#b45309"
+const amberSoft = "#fffbeb"
+const amberBorder = "#fde68a"
+const red = "#be123c"
+const orange = "#c2410c"
+const teal = "#0f766e"
 
 function trendGlyph(trend: "up" | "flat" | "down"): string {
   return trend === "up" ? "▲" : trend === "down" ? "▼" : "■"
@@ -30,16 +43,32 @@ function bar(score: number): string {
   return "█".repeat(filled) + "░".repeat(10 - filled)
 }
 
+function labelStyle(color: string) {
+  return {
+    fontFamily: sans,
+    fontSize: 10,
+    fontWeight: 700,
+    letterSpacing: "0.14em",
+    textTransform: "uppercase" as const,
+    color,
+    margin: "0 0 8px",
+  }
+}
+
 export function ReportEmail({
   report,
   number,
   dateLabel,
   reportUrl,
+  pdfUrl,
+  logoUrl,
 }: {
   report: ReportJSON
   number: number
   dateLabel: string
   reportUrl: string
+  pdfUrl: string
+  logoUrl: string
 }) {
   const topStories = report.sections.flatMap((section) => section.items).slice(0, 4)
   return (
@@ -52,15 +81,22 @@ export function ReportEmail({
       <Body style={{ margin: 0, padding: 0, backgroundColor: "#ffffff", color: ink, fontFamily: serif }}>
         <Container style={{ maxWidth: 640, margin: "0 auto", padding: "32px 24px", backgroundColor: "#ffffff" }}>
           <Hr style={{ borderColor: ink, borderWidth: "1px 0 0", margin: "0 0 3px" }} />
-          <Hr style={{ borderColor: ink, borderWidth: "1px 0 0", margin: "0 0 20px" }} />
+          <Hr style={{ borderColor: ink, borderWidth: "1px 0 0", margin: "0 0 18px" }} />
+          <Img
+            src={logoUrl}
+            width={44}
+            height={44}
+            alt="Openheim"
+            style={{ display: "block", margin: "0 auto 10px", borderRadius: 10 }}
+          />
           <Text
             style={{
               fontFamily: serif,
-              fontSize: 34,
+              fontSize: 32,
               letterSpacing: "0.32em",
               textAlign: "center",
-              margin: "0 0 10px",
-              color: ink,
+              margin: "0 0 8px",
+              color: headline,
             }}
           >
             OPENHEIM
@@ -68,40 +104,41 @@ export function ReportEmail({
           <Text
             style={{
               fontFamily: sans,
-              fontSize: 11,
+              fontSize: 10,
               letterSpacing: "0.14em",
               textTransform: "uppercase",
               textAlign: "center",
               color: muted,
-              margin: "0 0 18px",
+              margin: "0 0 16px",
             }}
           >
             Issue No. {number} · {dateLabel} · Nairobi
           </Text>
-          <Hr style={{ borderColor: ink, borderWidth: "1px 0 0", margin: "0 0 28px" }} />
+          <Hr style={{ borderColor: ink, borderWidth: "1px 0 0", margin: "0 0 24px" }} />
 
-          <Heading style={{ fontFamily: serif, fontSize: 34, lineHeight: 1.12, fontWeight: "normal", margin: "0 0 10px" }}>
+          <Heading style={{ fontFamily: serif, fontSize: 33, lineHeight: 1.12, fontWeight: "normal", color: headline, margin: "0 0 10px" }}>
             {report.headline}
           </Heading>
-          <Text style={{ fontFamily: serif, fontSize: 17, lineHeight: 1.5, fontStyle: "italic", color: "#404040", margin: "0 0 22px" }}>
+          <Text style={{ fontFamily: serif, fontSize: 17, lineHeight: 1.5, fontStyle: "italic", color: body, margin: "0 0 20px" }}>
             {report.deck}
           </Text>
 
-          <Heading as="h2" style={{ fontFamily: serif, fontSize: 24, fontWeight: "normal", margin: "0 0 6px" }}>
+          <Text style={labelStyle(red)}>Lead story</Text>
+          <Heading as="h2" style={{ fontFamily: serif, fontSize: 24, fontWeight: "normal", color: headline, margin: "0 0 6px" }}>
             {report.lead.title}
           </Heading>
-          <Text style={{ fontFamily: serif, fontSize: 15, fontStyle: "italic", color: "#404040", margin: "0 0 12px" }}>
+          <Text style={{ fontFamily: serif, fontSize: 15, fontStyle: "italic", color: body, margin: "0 0 12px" }}>
             {report.lead.dek}
           </Text>
           {report.lead.body.map((paragraph, index) => (
-            <Text key={index} style={{ fontFamily: serif, fontSize: 15, lineHeight: 1.65, margin: "0 0 12px" }}>
+            <Text key={index} style={{ fontFamily: serif, fontSize: 15, lineHeight: 1.65, color: body, margin: "0 0 12px" }}>
               {paragraph}
             </Text>
           ))}
           {report.lead.sourceUrls.length ? (
-            <Text style={{ fontFamily: sans, fontSize: 12, margin: "0 0 28px" }}>
+            <Text style={{ fontFamily: sans, fontSize: 12, margin: "0 0 26px" }}>
               {report.lead.sourceUrls.map((url, index) => (
-                <Link key={url} href={url} style={{ color: ink, marginRight: 14 }}>
+                <Link key={url} href={url} style={{ color: blue, textDecoration: "underline", marginRight: 14 }}>
                   Read at source {index + 1} →
                 </Link>
               ))}
@@ -110,20 +147,18 @@ export function ReportEmail({
 
           {topStories.length ? (
             <Section style={{ borderTop: `1px solid ${ink}`, paddingTop: 18, marginTop: 8 }}>
-              <Text style={{ fontFamily: sans, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", color: muted, margin: "0 0 12px" }}>
-                Top stories
-              </Text>
+              <Text style={labelStyle(blue)}>Top stories</Text>
               <Row>
                 {topStories.slice(0, 2).map((item) => (
                   <Column key={item.url} style={{ width: "50%", paddingRight: 12, verticalAlign: "top" }}>
-                    <Text style={{ fontFamily: serif, fontSize: 16, lineHeight: 1.3, margin: "0 0 6px" }}>{item.title}</Text>
-                    <Text style={{ fontFamily: sans, fontSize: 13, lineHeight: 1.5, color: "#404040", margin: "0 0 4px" }}>
+                    <Text style={{ fontFamily: serif, fontSize: 16, lineHeight: 1.3, color: headline, margin: "0 0 6px" }}>{item.title}</Text>
+                    <Text style={{ fontFamily: sans, fontSize: 13, lineHeight: 1.5, color: body, margin: "0 0 4px" }}>
                       {item.summary}
                     </Text>
-                    <Text style={{ fontFamily: serif, fontSize: 13, fontStyle: "italic", color: "#404040", margin: "0 0 4px" }}>
+                    <Text style={{ fontFamily: serif, fontSize: 13, fontStyle: "italic", color: muted, margin: "0 0 4px" }}>
                       {item.whyItMatters}
                     </Text>
-                    <Link href={item.url} style={{ fontFamily: sans, fontSize: 12, color: ink }}>
+                    <Link href={item.url} style={{ fontFamily: sans, fontSize: 12, color: blue, textDecoration: "underline" }}>
                       {item.source} →
                     </Link>
                   </Column>
@@ -132,14 +167,14 @@ export function ReportEmail({
               <Row style={{ marginTop: 14 }}>
                 {topStories.slice(2, 4).map((item) => (
                   <Column key={item.url} style={{ width: "50%", paddingRight: 12, verticalAlign: "top" }}>
-                    <Text style={{ fontFamily: serif, fontSize: 16, lineHeight: 1.3, margin: "0 0 6px" }}>{item.title}</Text>
-                    <Text style={{ fontFamily: sans, fontSize: 13, lineHeight: 1.5, color: "#404040", margin: "0 0 4px" }}>
+                    <Text style={{ fontFamily: serif, fontSize: 16, lineHeight: 1.3, color: headline, margin: "0 0 6px" }}>{item.title}</Text>
+                    <Text style={{ fontFamily: sans, fontSize: 13, lineHeight: 1.5, color: body, margin: "0 0 4px" }}>
                       {item.summary}
                     </Text>
-                    <Text style={{ fontFamily: serif, fontSize: 13, fontStyle: "italic", color: "#404040", margin: "0 0 4px" }}>
+                    <Text style={{ fontFamily: serif, fontSize: 13, fontStyle: "italic", color: muted, margin: "0 0 4px" }}>
                       {item.whyItMatters}
                     </Text>
-                    <Link href={item.url} style={{ fontFamily: sans, fontSize: 12, color: ink }}>
+                    <Link href={item.url} style={{ fontFamily: sans, fontSize: 12, color: blue, textDecoration: "underline" }}>
                       {item.source} →
                     </Link>
                   </Column>
@@ -149,24 +184,22 @@ export function ReportEmail({
           ) : null}
 
           {report.sections.map((section) => (
-            <Section key={section.key} style={{ borderTop: `1px solid ${hairline}`, paddingTop: 18, marginTop: 22 }}>
-              <Text style={{ fontFamily: sans, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", color: muted, margin: "0 0 12px" }}>
-                {section.title}
-              </Text>
+            <Section key={section.key} style={{ borderTop: `1px solid ${hairline}`, paddingTop: 18, marginTop: 20 }}>
+              <Text style={labelStyle(blue)}>{section.title}</Text>
               {section.items.map((item) => (
                 <div key={`${section.key}-${item.url}`} style={{ marginBottom: 16 }}>
                   <Text style={{ fontFamily: serif, fontSize: 17, lineHeight: 1.3, margin: "0 0 4px" }}>
-                    <Link href={item.url} style={{ color: ink, textDecoration: "none" }}>
+                    <Link href={item.url} style={{ color: headline, textDecoration: "none" }}>
                       {item.title}
                     </Link>
                   </Text>
-                  <Text style={{ fontFamily: sans, fontSize: 13, lineHeight: 1.55, color: "#404040", margin: "0 0 3px" }}>
+                  <Text style={{ fontFamily: sans, fontSize: 13, lineHeight: 1.55, color: body, margin: "0 0 3px" }}>
                     {item.summary}
                   </Text>
-                  <Text style={{ fontFamily: serif, fontSize: 13, fontStyle: "italic", color: "#404040", margin: "0 0 3px" }}>
+                  <Text style={{ fontFamily: serif, fontSize: 13, fontStyle: "italic", color: muted, margin: "0 0 3px" }}>
                     {item.whyItMatters}
                   </Text>
-                  <Link href={item.url} style={{ fontFamily: sans, fontSize: 11, color: muted }}>
+                  <Link href={item.url} style={{ fontFamily: sans, fontSize: 11, color: blue, textDecoration: "underline" }}>
                     {item.source} →
                   </Link>
                 </div>
@@ -175,25 +208,23 @@ export function ReportEmail({
           ))}
 
           {report.sentimentBoard.length ? (
-            <Section style={{ borderTop: `1px solid ${ink}`, paddingTop: 18, marginTop: 22 }}>
-              <Text style={{ fontFamily: sans, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", color: muted, margin: "0 0 10px" }}>
-                Sentiment board
-              </Text>
+            <Section style={{ borderTop: `1px solid ${ink}`, paddingTop: 18, marginTop: 20 }}>
+              <Text style={labelStyle(blue)}>Sentiment board</Text>
               {report.sentimentBoard.map((entry) => (
                 <Row key={entry.topic} style={{ marginBottom: 6 }}>
                   <Column style={{ width: "38%" }}>
-                    <Text style={{ fontFamily: sans, fontSize: 12, margin: 0 }}>{entry.topic}</Text>
+                    <Text style={{ fontFamily: sans, fontSize: 12, color: headline, margin: 0 }}>{entry.topic}</Text>
                   </Column>
                   <Column style={{ width: "10%" }}>
-                    <Text style={{ fontFamily: sans, fontSize: 12, margin: 0 }}>
+                    <Text style={{ fontFamily: sans, fontSize: 12, color: entry.score > 0 ? green : entry.score < 0 ? red : muted, margin: 0 }}>
                       {trendGlyph(entry.trend)} {entry.score.toFixed(2)}
                     </Text>
                   </Column>
                   <Column style={{ width: "24%" }}>
-                    <Text style={{ fontFamily: "Courier, monospace", fontSize: 11, margin: 0 }}>{bar(entry.score)}</Text>
+                    <Text style={{ fontFamily: "Courier, monospace", fontSize: 11, color: entry.score > 0 ? green : entry.score < 0 ? red : muted, margin: 0 }}>{bar(entry.score)}</Text>
                   </Column>
                   <Column style={{ width: "28%" }}>
-                    <Text style={{ fontFamily: serif, fontSize: 12, fontStyle: "italic", color: "#404040", margin: 0 }}>
+                    <Text style={{ fontFamily: serif, fontSize: 12, fontStyle: "italic", color: muted, margin: 0 }}>
                       {entry.note}
                     </Text>
                   </Column>
@@ -202,26 +233,23 @@ export function ReportEmail({
             </Section>
           ) : null}
 
-          <Section style={{ border: `1px solid ${ink}`, padding: 16, marginTop: 22 }}>
-            <Text style={{ fontFamily: sans, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", color: muted, margin: "0 0 8px" }}>
-              Reality check
-            </Text>
-            <Text style={{ fontFamily: serif, fontSize: 14, lineHeight: 1.6, margin: 0 }}>{report.realityCheck}</Text>
+          <Section style={{ border: `1px solid ${amberBorder}`, backgroundColor: amberSoft, padding: 16, marginTop: 20 }}>
+            <Text style={labelStyle(amber)}>Reality check</Text>
+            <Text style={{ fontFamily: serif, fontSize: 14, lineHeight: 1.6, color: "#78350f", margin: 0 }}>{report.realityCheck}</Text>
           </Section>
 
           {report.today.length ? (
-            <Section style={{ borderTop: `1px solid ${ink}`, paddingTop: 18, marginTop: 22 }}>
-              <Text style={{ fontFamily: sans, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", color: muted, margin: "0 0 10px" }}>
-                Do today
-              </Text>
+            <Section style={{ border: `1px solid ${greenBorder}`, backgroundColor: greenSoft, padding: 16, marginTop: 16 }}>
+              <Text style={labelStyle(green)}>Do today</Text>
               {report.today.map((action) => (
-                <div key={action.title} style={{ marginBottom: 12 }}>
-                  <Text style={{ fontFamily: serif, fontSize: 15, margin: "0 0 2px" }}>
-                    ☐ {action.title} <span style={{ fontFamily: sans, fontSize: 11, color: muted }}>({action.minutes} min)</span>
+                <div key={action.title} style={{ marginBottom: 10 }}>
+                  <Text style={{ fontFamily: serif, fontSize: 15, color: headline, margin: "0 0 2px" }}>
+                    <span style={{ color: green }}>☐</span> {action.title}{" "}
+                    <span style={{ fontFamily: sans, fontSize: 11, color: muted }}>({action.minutes} min)</span>
                   </Text>
-                  <Text style={{ fontFamily: sans, fontSize: 13, lineHeight: 1.5, color: "#404040", margin: 0 }}>{action.detail}</Text>
+                  <Text style={{ fontFamily: sans, fontSize: 13, lineHeight: 1.5, color: body, margin: 0 }}>{action.detail}</Text>
                   {action.sourceUrls.map((url) => (
-                    <Link key={url} href={url} style={{ fontFamily: sans, fontSize: 11, color: muted, marginRight: 10 }}>
+                    <Link key={url} href={url} style={{ fontFamily: sans, fontSize: 11, color: blue, textDecoration: "underline", marginRight: 10 }}>
                       source →
                     </Link>
                   ))}
@@ -231,25 +259,21 @@ export function ReportEmail({
           ) : null}
 
           {report.objectives.short.length || report.objectives.long.length ? (
-            <Section style={{ borderTop: `1px solid ${hairline}`, paddingTop: 18, marginTop: 22 }}>
+            <Section style={{ borderTop: `1px solid ${hairline}`, paddingTop: 18, marginTop: 20 }}>
               <Row>
                 <Column style={{ width: "50%", verticalAlign: "top", paddingRight: 10 }}>
-                  <Text style={{ fontFamily: sans, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", color: muted, margin: "0 0 8px" }}>
-                    Next 30 days
-                  </Text>
+                  <Text style={labelStyle(blue)}>Next 30 days</Text>
                   {report.objectives.short.map((objective) => (
-                    <Text key={objective.title} style={{ fontFamily: serif, fontSize: 14, lineHeight: 1.5, margin: "0 0 8px" }}>
-                      {objective.title} <span style={{ color: muted }}>— {objective.metric}</span>
+                    <Text key={objective.title} style={{ fontFamily: serif, fontSize: 14, lineHeight: 1.5, color: body, margin: "0 0 8px" }}>
+                      <span style={{ color: headline }}>{objective.title}</span> <span style={{ color: muted }}>— {objective.metric}</span>
                     </Text>
                   ))}
                 </Column>
                 <Column style={{ width: "50%", verticalAlign: "top", paddingLeft: 10 }}>
-                  <Text style={{ fontFamily: sans, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", color: muted, margin: "0 0 8px" }}>
-                    Long game
-                  </Text>
+                  <Text style={labelStyle(blue)}>Long game</Text>
                   {report.objectives.long.map((objective) => (
-                    <Text key={objective.title} style={{ fontFamily: serif, fontSize: 14, lineHeight: 1.5, margin: "0 0 8px" }}>
-                      {objective.title} <span style={{ color: muted }}>— {objective.metric}</span>
+                    <Text key={objective.title} style={{ fontFamily: serif, fontSize: 14, lineHeight: 1.5, color: body, margin: "0 0 8px" }}>
+                      <span style={{ color: headline }}>{objective.title}</span> <span style={{ color: muted }}>— {objective.metric}</span>
                     </Text>
                   ))}
                 </Column>
@@ -258,15 +282,13 @@ export function ReportEmail({
           ) : null}
 
           {report.buildThis.length ? (
-            <Section style={{ borderTop: `1px solid ${hairline}`, paddingTop: 18, marginTop: 22 }}>
-              <Text style={{ fontFamily: sans, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", color: muted, margin: "0 0 10px" }}>
-                Build this
-              </Text>
+            <Section style={{ borderTop: `1px solid ${hairline}`, paddingTop: 18, marginTop: 20 }}>
+              <Text style={labelStyle(orange)}>Build this</Text>
               {report.buildThis.map((build) => (
                 <div key={build.name} style={{ marginBottom: 14 }}>
-                  <Text style={{ fontFamily: serif, fontSize: 16, margin: "0 0 3px" }}>{build.name}</Text>
-                  <Text style={{ fontFamily: sans, fontSize: 13, lineHeight: 1.5, color: "#404040", margin: "0 0 3px" }}>{build.pitch}</Text>
-                  <Text style={{ fontFamily: serif, fontSize: 12, fontStyle: "italic", color: "#404040", margin: 0 }}>
+                  <Text style={{ fontFamily: serif, fontSize: 16, color: headline, margin: "0 0 3px" }}>{build.name}</Text>
+                  <Text style={{ fontFamily: sans, fontSize: 13, lineHeight: 1.5, color: body, margin: "0 0 3px" }}>{build.pitch}</Text>
+                  <Text style={{ fontFamily: serif, fontSize: 12, fontStyle: "italic", color: muted, margin: 0 }}>
                     Customer: {build.customer} · Why now: {build.whyNow} · First step: {build.firstStep}
                   </Text>
                 </div>
@@ -275,53 +297,56 @@ export function ReportEmail({
           ) : null}
 
           {report.researchNext.length ? (
-            <Section style={{ borderTop: `1px solid ${hairline}`, paddingTop: 18, marginTop: 22 }}>
-              <Text style={{ fontFamily: sans, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", color: muted, margin: "0 0 10px" }}>
-                Research next
-              </Text>
+            <Section style={{ borderTop: `1px solid ${hairline}`, paddingTop: 18, marginTop: 20 }}>
+              <Text style={labelStyle(blue)}>Research next</Text>
               {report.researchNext.map((research) => (
-                <Text key={research.question} style={{ fontFamily: serif, fontSize: 14, lineHeight: 1.5, margin: "0 0 6px" }}>
-                  {research.question} <span style={{ color: muted, fontStyle: "italic" }}>— {research.why}</span>
+                <Text key={research.question} style={{ fontFamily: serif, fontSize: 14, lineHeight: 1.5, color: body, margin: "0 0 6px" }}>
+                  <span style={{ color: headline }}>{research.question}</span>{" "}
+                  <span style={{ color: muted, fontStyle: "italic" }}>— {research.why}</span>
                 </Text>
               ))}
             </Section>
           ) : null}
 
           {report.techRadar.length ? (
-            <Section style={{ borderTop: `1px solid ${hairline}`, paddingTop: 18, marginTop: 22 }}>
-              <Text style={{ fontFamily: sans, fontSize: 11, letterSpacing: "0.14em", textTransform: "uppercase", color: muted, margin: "0 0 10px" }}>
-                Tech radar
-              </Text>
+            <Section style={{ borderTop: `1px solid ${hairline}`, paddingTop: 18, marginTop: 20 }}>
+              <Text style={labelStyle(teal)}>Tech radar</Text>
               {report.techRadar.map((tech) => (
-                <Text key={tech.name} style={{ fontFamily: serif, fontSize: 14, lineHeight: 1.5, margin: "0 0 6px" }}>
-                  <span style={{ fontFamily: sans, fontSize: 11, letterSpacing: "0.1em" }}>{tech.ring}</span> · {tech.name}{" "}
+                <Text key={tech.name} style={{ fontFamily: serif, fontSize: 14, lineHeight: 1.5, color: body, margin: "0 0 6px" }}>
+                  <span style={{ fontFamily: sans, fontSize: 11, letterSpacing: "0.1em", color: blue }}>{tech.ring}</span> ·{" "}
+                  <span style={{ color: headline }}>{tech.name}</span>{" "}
                   <span style={{ color: muted, fontStyle: "italic" }}>— {tech.why}</span>
                 </Text>
               ))}
             </Section>
           ) : null}
 
-          <Section style={{ borderTop: `1px solid ${ink}`, marginTop: 28, paddingTop: 20, textAlign: "center" }}>
+          <Section style={{ borderTop: `1px solid ${ink}`, marginTop: 26, paddingTop: 18, textAlign: "center" }}>
             <Button
               href={reportUrl}
               style={{
-                backgroundColor: ink,
+                backgroundColor: blue,
                 color: "#ffffff",
                 fontFamily: sans,
                 fontSize: 11,
                 letterSpacing: "0.14em",
                 textTransform: "uppercase",
                 padding: "12px 24px",
+                borderRadius: 10,
                 textDecoration: "none",
+                marginRight: 10,
               }}
             >
               Open the full report
             </Button>
+            <Link href={pdfUrl} style={{ fontFamily: sans, fontSize: 10, color: blue, textDecoration: "underline" }}>
+              Download PDF
+            </Link>
             <Text style={{ fontFamily: sans, fontSize: 11, color: muted, margin: "16px 0 6px" }}>Rate this edition</Text>
             <Text style={{ fontFamily: sans, fontSize: 13, margin: "0 0 12px" }}>
               {[1, 2, 3, 4, 5].map((score, index) => (
                 <span key={score}>
-                  <Link href={`${reportUrl.replace("/reports/", "/api/reports/")}/rate?score=${score}`} style={{ color: ink, margin: "0 6px" }}>
+                  <Link href={`${reportUrl.replace("/reports/", "/api/reports/")}/rate?score=${score}`} style={{ color: blue, margin: "0 6px", textDecoration: "underline" }}>
                     {score}
                   </Link>
                   {index < 4 ? <span style={{ color: hairline }}>|</span> : null}

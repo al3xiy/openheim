@@ -9,6 +9,7 @@ import { normalizeReportDraft } from "@/lib/report/normalize"
 import { z } from "zod"
 import { fallbackReport } from "@/lib/report/fallback"
 import { quoteForDate } from "@/lib/report/quotes"
+import { getCoveredContent, isFresh } from "@/lib/report/freshness"
 import { getProgressSnapshot } from "@/lib/progress-data"
 import { toReportProgress } from "@/lib/progress"
 import { localDateString } from "@/lib/time"
@@ -83,7 +84,21 @@ function trimReport(report: ReportJSON, maxItems: number): ReportJSON {
 export const synthesizeStage: StageFn = async (ctx) => {
   const db = getDb()
   const cursor: RunCursor = ctx.cursor
-  const findings = await loadFindings(ctx.run.id)
+  const loaded = await loadFindings(ctx.run.id)
+  let findings = loaded
+  try {
+    const covered = await getCoveredContent(cursor.reportId ?? ctx.run.reportId)
+    findings = loaded.filter((finding) => isFresh(finding, covered))
+    if (loaded.length - findings.length > 0) {
+      await ctx.emit({
+        kind: "DEDUPED",
+        level: "INFO",
+        message: `${loaded.length - findings.length} findings skipped · already covered in a previous edition`,
+      })
+    }
+  } catch {
+    // Freshness is best-effort; continue with the findings.
+  }
   const localDate = localDateString(new Date(), ctx.settings.timezone)
   cursor.findings = findings.length
   cursor.thin = findings.length < THIN_REPORT_THRESHOLD

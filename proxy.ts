@@ -14,7 +14,8 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith("/favicon") ||
     PUBLIC_PATHS.includes(pathname) ||
     pathname.startsWith("/api/cron") ||
-    /^\/api\/reports\/[^/]+\/rate/.test(pathname)
+    /^\/api\/reports\/[^/]+\/rate/.test(pathname) ||
+    /^\/api\/reports\/[^/]+\/pdf/.test(pathname)
   ) {
     return NextResponse.next()
   }

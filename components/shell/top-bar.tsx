@@ -30,7 +30,7 @@ export function TopBar({
   const isLive = state.status.live
 
   return (
-    <header className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-hairline bg-paper px-4 lg:px-6">
+    <header className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-hairline bg-paper px-3 sm:px-4 lg:px-6">
       <div className="flex items-center gap-3">
         <button
           className="hidden lg:inline-flex"

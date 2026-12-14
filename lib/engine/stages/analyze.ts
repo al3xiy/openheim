@@ -1,6 +1,7 @@
 import { getDb } from "@/db"
 import { findings as findingsTable } from "@/db/schema"
 import { haveGroq } from "@/lib/llm/available"
+import { getCoveredContent, isFresh } from "@/lib/report/freshness"
 import { chatJSON } from "@/lib/llm/groq"
 import { analystUser, editorSystem } from "@/lib/llm/prompts"
 import { analystOutputSchema } from "@/lib/llm/schemas"
@@ -53,7 +54,15 @@ export function resolveFindingPosition(
 
 export const analyzeStage: StageFn = async (ctx) => {
   const cursor: RunCursor = ctx.cursor
-  const shortlist = (cursor.shortlist ?? []).slice(0, ANALYZE_LIMIT)
+  let freshShortlist = cursor.shortlist ?? []
+  try {
+    const covered = await getCoveredContent(cursor.reportId)
+    freshShortlist = freshShortlist.filter((candidate) => isFresh(candidate, covered))
+  } catch {
+    // Freshness is best-effort; continue with the shortlist.
+  }
+  const shortlist = freshShortlist.slice(0, ANALYZE_LIMIT)
+  cursor.shortlist = shortlist
   cursor.findings ??= 0
   let index = cursor.analyzeIndex ?? 0
 

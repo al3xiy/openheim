@@ -30,13 +30,13 @@ export function AgentStatusPill({ status }: { status: StatusPill }) {
     <Link
       href={status.href}
       className={cn(
-        "inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-[10px] font-semibold tracking-[0.08em] whitespace-nowrap uppercase transition-colors hover:brightness-[0.98]",
+        "inline-flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-[10px] font-semibold tracking-[0.08em] whitespace-nowrap uppercase transition-colors hover:brightness-[0.98] sm:px-3",
         tone.badge,
       )}
       title={status.detail}
     >
       <span className={cn("inline-block size-1.5 rounded-full", tone.dot, status.live && "animate-pulse")} />
-      <span className="max-w-[160px] truncate">{status.label}</span>
+      <span className="hidden max-w-[160px] truncate sm:inline">{status.label}</span>
     </Link>
   )
 }

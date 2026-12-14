@@ -19,14 +19,18 @@ export async function renderReportEmail(input: {
 }): Promise<{ html: string; text: string; dateLabel: string }> {
   const dateLabel = reportDateLabel(input.localDate, input.timezone)
   const reportUrl = `${appUrl()}/reports/${input.reportId}`
+  const pdfUrl = `${appUrl()}/api/reports/${input.reportId}/pdf`
+  const logoUrl = `${appUrl()}/android-chrome-512x512.png`
   const html = await render(
     createElement(ReportEmail, {
       report: input.report,
       number: input.number,
       dateLabel,
       reportUrl,
+      pdfUrl,
+      logoUrl,
     }),
   )
-  const text = reportToText({ report: input.report, number: input.number, dateLabel, reportUrl })
+  const text = reportToText({ report: input.report, number: input.number, dateLabel, reportUrl, pdfUrl })
   return { html, text, dateLabel }
 }

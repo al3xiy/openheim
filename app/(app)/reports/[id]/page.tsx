@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm"
 import { getDb } from "@/db"
 import { reportFeedback, reports } from "@/db/schema"
 import { getSettings } from "@/lib/settings"
+import { Button } from "@/components/ui/button"
 import { ReportDocument } from "@/components/reports/report-document"
 
 export const dynamic = "force-dynamic"
@@ -32,6 +33,13 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
 
   return (
     <div className="w-full">
+      <div className="mb-4 flex justify-end">
+        <Button asChild variant="outline" size="sm">
+          <a href={`/api/reports/${report.id}/pdf`} download>
+            Download PDF
+          </a>
+        </Button>
+      </div>
       <ReportDocument
         report={report.json}
         reportId={report.id}

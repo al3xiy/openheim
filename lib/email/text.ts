@@ -9,6 +9,7 @@ export function reportToText(input: {
   number: number
   dateLabel: string
   reportUrl: string
+  pdfUrl?: string
 }): string {
   const { report } = input
   const out: string[] = []
@@ -117,6 +118,7 @@ export function reportToText(input: {
 
   out.push(line("="))
   out.push(`Open the full report: ${input.reportUrl}`)
+  if (input.pdfUrl) out.push(`Download this edition as PDF: ${input.pdfUrl}`)
   out.push("Rate this edition (1-5):")
   for (let score = 1; score <= 5; score++) {
     out.push(`  ${score}: ${input.reportUrl.replace("/reports/", "/api/reports/")}/rate?score=${score}`)

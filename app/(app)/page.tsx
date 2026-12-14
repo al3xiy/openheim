@@ -112,7 +112,7 @@ export default async function OverviewPage() {
             <Badge variant="outline">{date.humanShort}</Badge>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="hidden flex-wrap items-center gap-2 sm:flex">
           <SendTimeDialog settings={settings} />
           <ActivateSwitch active={settings.active} />
         </div>

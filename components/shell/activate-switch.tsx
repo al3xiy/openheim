@@ -44,7 +44,7 @@ export function ActivateSwitch({
       {label ? (
         <span
           className={cn(
-            "rounded-lg border px-2 py-0.5 text-[10px] font-semibold tracking-[0.1em] uppercase",
+            "hidden rounded-lg border px-2 py-0.5 text-[10px] font-semibold tracking-[0.1em] uppercase sm:inline-flex",
             active
               ? "border-emerald-200 bg-emerald-50 text-emerald-700"
               : "border-hairline bg-muted text-ink-3",

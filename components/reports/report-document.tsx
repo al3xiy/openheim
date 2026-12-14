@@ -1,4 +1,5 @@
 import Link from "next/link"
+import Image from "next/image"
 import type { ReportJSON } from "@/lib/report/schema"
 import { localParts } from "@/lib/time"
 import { RatingWidget } from "./rating-widget"
@@ -31,7 +32,14 @@ export function ReportDocument({
   return (
     <article className="space-y-12">
       <header className="space-y-4 border-y border-ink py-8 text-center">
-        <p className="font-serif text-3xl tracking-[0.3em]">OPENHEIM</p>
+        <Image
+          src="/android-chrome-512x512.png"
+          alt="Openheim"
+          width={48}
+          height={48}
+          className="mx-auto size-12 rounded-xl"
+        />
+        <p className="font-serif text-3xl tracking-[0.3em] text-ink">OPENHEIM</p>
         <p className="label-caps">
           Issue No. {number} · {date.human} · Nairobi
         </p>

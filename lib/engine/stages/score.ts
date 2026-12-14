@@ -1,3 +1,4 @@
+import { getCoveredContent, isFresh } from "@/lib/report/freshness"
 import { scoreAndRank } from "../scoring"
 import type { RunCursor } from "../types"
 import type { StageFn } from "./context"
@@ -14,7 +15,16 @@ export const scoreStage: StageFn = async (ctx) => {
     ...ctx.entities.flatMap((entity) => entity.aliases ?? []),
   ]
   const before = candidates.length
-  const shortlist = scoreAndRank(candidates, {
+  let fresh = candidates
+  let stale = 0
+  try {
+    const covered = await getCoveredContent(cursor.reportId)
+    fresh = candidates.filter((candidate) => isFresh(candidate, covered))
+    stale = before - fresh.length
+  } catch {
+    // Freshness is best-effort; a failed query must not stop the run.
+  }
+  const shortlist = scoreAndRank(fresh, {
     topicWeights,
     keywords,
     limit: ctx.settings.maxArticlesPerReport,
@@ -24,7 +34,7 @@ export const scoreStage: StageFn = async (ctx) => {
   await ctx.emit({
     kind: "DEDUPED",
     level: "INFO",
-    message: `ranked ${before} articles · kept ${shortlist.length}${dropped > 0 ? ` · dropped ${dropped}` : ""}`,
+    message: `ranked ${before} articles · kept ${shortlist.length}${dropped > 0 ? ` · dropped ${dropped}` : ""}${stale > 0 ? ` · ${stale} already covered` : ""}`,
   })
   await ctx.emit({
     kind: "STAGE_DONE",

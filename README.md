@@ -36,7 +36,10 @@ The sample report email is previewable at `/dev/email-preview` outside productio
 - A run is a database row advanced in resumable slices by any trigger (browser, self-chain, external tick). A lease prevents double-processing.
 - Every external call is wrapped: failures become run events, never crashes.
 - The agent console shows a live mission-control view; every run is replayable and downloadable as JSON.
-- New reports carry **key takeaways, Kenya angles, global overlaps, a progress snapshot and a quote** from a computer-science pioneer.
+- New reports carry optional key takeaways, Kenya angles, global overlaps, a progress snapshot and a pioneer quote; the newspaper email/PDF render the editorial edition, with colour-coded links, labels, reality check and to-dos.
+- **Fresh news is enforced in code:** previously covered URLs and near-identical headlines are filtered out before analysis and synthesis.
+- **PDF:** every edition has a Download PDF button and `/api/reports/[id]/pdf`; the email includes the same link.
+- **Logo:** `public/android-chrome-512x512.png` is used in the web report, PDF and email masthead.
 
 ## The desk
 
@@ -47,6 +50,12 @@ The sample report email is previewable at `/dev/email-preview` outside productio
 - **Projects** — a Kenya-first product lab. Every project has a market-lens detail page with Kenya fit, global potential, notes, stage history and linked actions.
 - **Growth / The climb / Calendar** — goals, skills, an endless monochrome mountain and a daily tick calendar with streaks and XP.
 - **Schedule / Sources / Models / Settings** — timing, feeds and quotas, Groq chain, profile, passcode and budgets.
+
+## Freshness, PDF and reset
+
+- Reports never reuse a story URL or near-identical headline from an earlier edition. If too few fresh stories survive, the run fails honestly or produces a thin edition.
+- `pnpm db:reset` keeps only the latest report for today (plus its run, findings, articles and actions), while preserving settings, topics, feeds, goals, skills and personal progress. It deletes older reports, runs, plans, products and old feedback.
+- The PDF is rendered server-side with `@react-pdf/renderer` and includes the logo and the colour hierarchy.
 
 ## Passcode & desk gate
 
