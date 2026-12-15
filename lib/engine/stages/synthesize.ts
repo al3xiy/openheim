@@ -11,6 +11,7 @@ import { fallbackReport } from "@/lib/report/fallback"
 import { quoteForDate } from "@/lib/report/quotes"
 import { classifyFreshness, getCoveredContent } from "@/lib/report/freshness"
 import { validateReportUrls } from "@/lib/report/validate"
+import { ensureReportCoverage } from "@/lib/report/backfill"
 import { normalizeUrl } from "@/lib/extract/normalize"
 import { getProgressSnapshot } from "@/lib/progress-data"
 import { toReportProgress } from "@/lib/progress"
@@ -151,7 +152,7 @@ export const synthesizeStage: StageFn = async (ctx) => {
     .where(eq(actionItems.status, "SUGGESTED"))
     .limit(12)
 
-  const coverageNotes = [...(cursor.coverage ?? [])]
+  const coverageNotes = [...new Set(cursor.coverage ?? [])]
   if (findings.length < THIN_REPORT_THRESHOLD) {
     coverageNotes.push(`only ${findings.length} findings cleared the 48h bar (target >= ${THIN_REPORT_THRESHOLD}).`)
   }
@@ -192,7 +193,7 @@ export const synthesizeStage: StageFn = async (ctx) => {
         coverageNote: coverageNotes.join(" ") || undefined,
       }),
       schema: z.looseObject({}),
-      maxTokens: 6500,
+      maxTokens: 3200,
       temperature: 0.2,
       onEvent: async (event) => {
         if (event.kind === "LLM_CALL") cursor.llmCalls = (cursor.llmCalls ?? 0) + 1
@@ -226,6 +227,7 @@ export const synthesizeStage: StageFn = async (ctx) => {
         kind: finding.kind as ReportJSON["sections"][number]["items"][number]["kind"],
         publishedAt: finding.publishedAt?.toISOString() ?? null,
         windowLabel: windowLabelFor(finding.publishedAt),
+        excerpt: finding.excerpt,
       })),
       localDate,
       coverage: coverageNotes,
@@ -297,7 +299,23 @@ export const synthesizeStage: StageFn = async (ctx) => {
     }
   }
 
-  const trimmed = trimReport(report, REPORT_MAX_ITEMS)
+  const trimmedBase = trimReport(report, REPORT_MAX_ITEMS)
+  const trimmed = ensureReportCoverage(trimmedBase, findings.map((finding) => ({
+    title: finding.title,
+    url: finding.url,
+    source: finding.source,
+    topic: finding.topic,
+    summary: finding.summary,
+    whyItMatters: finding.whyItMatters,
+    kenyaAngle: finding.kenyaAngle,
+    globalOverlap: finding.globalOverlap,
+    sentiment: finding.sentiment,
+    hype: finding.hype,
+    importance: finding.importance,
+    kind: finding.kind as ReportJSON["sections"][number]["items"][number]["kind"],
+    publishedAt: finding.publishedAt?.toISOString() ?? null,
+    windowLabel: windowLabelFor(finding.publishedAt),
+  })))
   const keyTakeaways =
     trimmed.keyTakeaways.length > 0
       ? trimmed.keyTakeaways.slice(0, 5)
@@ -401,6 +419,10 @@ export const synthesizeStage: StageFn = async (ctx) => {
   cursor.reportDraft = { number: reportNumber, localDate }
   cursor.reportItemCount = itemCount
   cursor.reportSectionCount = finalReport.sections.length
+  // "items in final report" is the current edition, not cumulative across reflection rounds.
+  cursor.funnel.totals.items = 0
+  for (const slice of Object.values(cursor.funnel.bySource)) slice.items = 0
+  for (const slice of Object.values(cursor.funnel.byTopic)) slice.items = 0
   for (const section of finalReport.sections) {
     for (const item of section.items) {
       bumpFunnel(cursor.funnel, "items", {

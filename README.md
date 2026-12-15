@@ -34,10 +34,14 @@ The sample report email is previewable at `/dev/email-preview` outside productio
 - **Activate** starts research immediately; the email goes out as soon as the report is prepared.
 - **Send time** offers Now, In N minutes, At a time and Daily times. One-off sends work with Activate off — that is the test path.
 - A run is a database row advanced in resumable slices by any trigger (browser, self-chain, external tick). A lease prevents double-processing.
+- Research runs a **bounded tool-calling agent loop**: `search_web`, `fetch_url`/`read_article`, `read_feed`, `hn_search`, `github_releases`, `hf_trending`, `arxiv_search`, `recall`, `coverage_status`, `save_candidate`, `finish_research`. State persists after every step; budgets are enforced in code. A deterministic PLAN/COLLECT fallback protects the run if tool calling fails twice.
+- **Coverage targets:** ≥60 candidates, ≥25 analysed, ≥18 findings, 14–20 report items across ≥5 sections. A critic pass after writing can re-enter the loop with gaps (max 2 reflection rounds) and ships an honest coverage note if still below target.
+- **Freshness is hard-capped at 48h** (primary 36h window, widened to 48h only when candidates are short). Previous-edition repeats are dropped unless the stored finding summary shows a concrete material update. Everything is visible in the **research funnel** (total, per source adapter, per topic, aggregated discards) on the Agent page and run replay.
+- **Deep dive:** “Run focused research” creates a `DIVE` run and stores a dossier (background, current state, key sources, open questions, what Alex should do) on the research-queue item.
 - Every external call is wrapped: failures become run events, never crashes.
-- The agent console shows a live mission-control view; every run is replayable and downloadable as JSON.
+- The agent console shows a live mission-control view; every run is replayable and downloadable as JSON. New reasoning events (`AGENT_THOUGHT`, `TOOL_CALL`, `TOOL_RESULT`, `COVERAGE_UPDATE`, `CRITIC_VERDICT`, `REFLECTION_START`) appear in the activity stream with a **Reasoning** filter.
 - New reports carry optional key takeaways, Kenya angles, global overlaps, a progress snapshot and a pioneer quote; the newspaper email/PDF render the editorial edition, with colour-coded links, labels, reality check and to-dos.
-- **Fresh news is enforced in code:** previously covered URLs and near-identical headlines are filtered out before analysis and synthesis.
+- **Fresh news is enforced in code:** hard 48h recency ceiling, material-update-aware previous-edition filtering, lead/section duplicate removal, and URL validation that strips any report URL not stored in `articles`.
 - **PDF:** every edition has a Download PDF button and `/api/reports/[id]/pdf`; the email includes the same link.
 - **Logo:** `public/android-chrome-512x512.png` is used in the web report, PDF and email masthead.
 

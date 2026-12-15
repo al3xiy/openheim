@@ -256,6 +256,46 @@ export function filterFreshness<T extends FreshnessCandidate>(
   return { afterRecency, fresh, discards }
 }
 
+export function chooseRecencyWindow<T extends FreshnessCandidate>(
+  candidates: T[],
+  covered: CoveredContent,
+  options: {
+    now?: Date
+    primaryHours?: number
+    maxHours?: number
+    minCandidates?: number
+    threshold?: number
+  } = {},
+): {
+  windowHours: number
+  filtered: FilterFreshnessResult<T>
+  widened: boolean
+} {
+  const primaryHours = options.primaryHours ?? 36
+  const maxHours = options.maxHours ?? 48
+  const minCandidates = options.minCandidates ?? 60
+  let windowHours = primaryHours
+  let filtered = filterFreshness(candidates, covered, {
+    maxAgeHours: windowHours,
+    now: options.now,
+    threshold: options.threshold,
+  })
+  let widened = false
+  if (filtered.fresh.length < minCandidates && windowHours < maxHours) {
+    const wider = filterFreshness(candidates, covered, {
+      maxAgeHours: maxHours,
+      now: options.now,
+      threshold: options.threshold,
+    })
+    if (wider.fresh.length > filtered.fresh.length) {
+      windowHours = maxHours
+      filtered = wider
+      widened = true
+    }
+  }
+  return { windowHours, filtered, widened }
+}
+
 export async function getCoveredContent(
   excludeReportId?: string | null,
   excludeRunId?: string | null,

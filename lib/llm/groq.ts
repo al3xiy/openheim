@@ -5,6 +5,7 @@ import { acquireTokens, estimateTokens } from "./limiter"
 import { buildChain, disableModel, KNOWN_LIMITS, type ModelChain } from "./registry"
 import { extractJson, jsonErrorMessage } from "./json"
 import { recordUsage, requestsToday } from "./usage"
+import { coolDownModel, isModelCoolingDown } from "./cooldown"
 
 export type LlmEvent = {
   kind: "LLM_CALL" | "RATE_LIMITED" | "MODEL_FALLBACK" | "MODEL_DISABLED" | "VALIDATION_REPAIR"
@@ -118,6 +119,7 @@ export async function chatJSON<T>(
   if (chain.length === 0) return null
 
   for (const model of chain) {
+    if (isModelCoolingDown(model)) continue
     try {
       const limit = KNOWN_LIMITS[model]
       if (limit && chain.length > 1 && (await requestsToday(model)) >= limit.requestsPerDay * 0.85) {
@@ -137,21 +139,19 @@ export async function chatJSON<T>(
       try {
         result = await callModel(model, opts, messages)
       } catch (error) {
-        if (retryAfterSeconds(error) !== null) {
-          const seconds = retryAfterSeconds(error)!
+        const retryHeader = retryAfterSeconds(error)
+        const status = (error as { status?: number } | null)?.status
+        if (retryHeader !== null || status === 429) {
+          const seconds = retryHeader ?? 60
+          coolDownModel(model, seconds * 1000)
           await recordUsage({ model, requests: 1, rateLimited: 1 })
-          if (seconds <= 20) {
-            await emit(opts, {
-              kind: "RATE_LIMITED",
-              level: "WARN",
-              message: `${model} · rate limited, waiting ${seconds}s`,
-              meta: { model, seconds },
-            })
-            await new Promise((resolve) => setTimeout(resolve, seconds * 1000))
-            result = await callModel(model, opts, messages)
-          } else {
-            throw error
-          }
+          await emit(opts, {
+            kind: "RATE_LIMITED",
+            level: "WARN",
+            message: `${model} · rate limited, cooling down ${seconds}s`,
+            meta: { model, seconds },
+          })
+          continue
         } else if (isModelGone(error)) {
           disableModel(model)
           await recordUsage({ model, requests: 1, failures: 1 })

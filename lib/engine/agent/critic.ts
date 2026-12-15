@@ -61,7 +61,7 @@ ${input.mode === "DIVE"
 - every key source is linked
 - at least 5 sources/stories and at least 2 open questions and 2 concrete actions`
   : `- every claim is sourced (URLs present), at least ${REPORT_MIN_ITEMS} items across at least ${MIN_SECTIONS} sections
-- each weighted topic is covered; Kenya/global angles present where genuine
+- Kenya/global angles are present where genuine (mark others as no direct angle; do not force angles)
 - lead is 3 paragraphs and is NOT repeated in sections; no repeated stories
 - reality check is specific, and coverageNote is honest when thin`}
 Rules: only judge the draft; do not rewrite it. Return JSON:
@@ -123,15 +123,12 @@ export const criticStage: StageFn = async (ctx) => {
       if (!row.ok) deterministicGaps.push(`topic "${row.topic}" has no finding`)
     }
     if (items.length > 0) {
-      const kenyaCount = items.filter(
+      const hasAngles = items.some(
         (item) =>
-          item.kenyaAngle &&
-          item.kenyaAngle.trim().length > 8 &&
-          !/no direct kenya/i.test(item.kenyaAngle),
-      ).length
-      if (kenyaCount / items.length < 0.4) {
-        deterministicGaps.push(`kenya angle on only ${Math.round((kenyaCount / items.length) * 100)}% of items (need >=40%)`)
-      }
+          (item.kenyaAngle && item.kenyaAngle.trim().length > 0) ||
+          (item.globalOverlap && item.globalOverlap.trim().length > 0),
+      )
+      if (!hasAngles) deterministicGaps.push("no Kenya or global angles present")
       if (items.some((item) => !item.url)) deterministicGaps.push("an item has no source URL")
     }
     if (!report.realityCheck || report.realityCheck.trim().length < 60) {

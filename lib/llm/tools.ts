@@ -4,6 +4,7 @@ import { acquireTokens, estimateTokens } from "./limiter"
 import { buildChain, disableModel, KNOWN_LIMITS, type ModelChain } from "./registry"
 import { jsonErrorMessage } from "./json"
 import { recordUsage, requestsToday } from "./usage"
+import { coolDownModel, isModelCoolingDown } from "./cooldown"
 
 export type AgentMessage = {
   role: "user" | "assistant" | "tool"
@@ -109,6 +110,7 @@ export async function chatWithTools(opts: {
   const maxTokens = opts.maxTokens ?? 2200
 
   for (const model of chain) {
+    if (isModelCoolingDown(model)) continue
     try {
       const limit = KNOWN_LIMITS[model]
       if (limit && chain.length > 1 && (await requestsToday(model)) >= limit.requestsPerDay * 0.85) {
@@ -158,21 +160,19 @@ export async function chatWithTools(opts: {
       try {
         response = await call()
       } catch (error) {
-        const retry = retryAfterSeconds(error)
-        if (retry !== null) {
+        const retryHeader = retryAfterSeconds(error)
+        const status = (error as { status?: number } | null)?.status
+        if (retryHeader !== null || status === 429) {
+          const retry = retryHeader ?? 60
+          coolDownModel(model, retry * 1000)
           await recordUsage({ model, requests: 1, rateLimited: 1 })
-          if (retry <= 20) {
-            await emit(opts.onEvent, {
-              kind: "RATE_LIMITED",
-              level: "WARN",
-              message: `${model} · rate limited, waiting ${retry}s`,
-              meta: { model, seconds: retry },
-            })
-            await new Promise((resolve) => setTimeout(resolve, retry * 1000))
-            response = await call()
-          } else {
-            throw error
-          }
+          await emit(opts.onEvent, {
+            kind: "RATE_LIMITED",
+            level: "WARN",
+            message: `${model} · rate limited, cooling down ${retry}s`,
+            meta: { model, seconds: retry },
+          })
+          continue
         } else if (isModelGone(error)) {
           disableModel(model)
           await recordUsage({ model, requests: 1, failures: 1 })

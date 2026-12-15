@@ -61,6 +61,12 @@ export const collectStage: StageFn = async (ctx) => {
         continue
       }
       cursor.sites!.push(normalized)
+      if (
+        cursor.allSites &&
+        !cursor.allSites.some((site) => site.url === normalized.url)
+      ) {
+        cursor.allSites.push(normalized)
+      }
       ctx.metrics.sitesFound += 1
       bumpFunnel(cursor.funnel!, "uniqueUrls", {
         source: normalized.adapter,

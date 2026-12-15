@@ -2,8 +2,8 @@ import { eq } from "drizzle-orm"
 import { getDb } from "@/db"
 import { articles } from "@/db/schema"
 import {
+  chooseRecencyWindow,
   getCoveredContent,
-  filterFreshness,
   type CoveredContent,
 } from "@/lib/report/freshness"
 import { extractArticle } from "@/lib/extract/readability"
@@ -132,19 +132,20 @@ export const extractStage: StageFn = async (ctx) => {
     } catch {
       // Freshness is best-effort; continue without previous editions.
     }
-    let filtered = filterFreshness(allSites, covered, { maxAgeHours: windowHours })
-    if (filtered.fresh.length < MIN_CANDIDATES && windowHours < MAX_WINDOW_HOURS) {
-      const wider = filterFreshness(allSites, covered, { maxAgeHours: MAX_WINDOW_HOURS })
-      if (wider.fresh.length > filtered.fresh.length) {
-        windowHours = MAX_WINDOW_HOURS
-        filtered = wider
-        await ctx.emit({
-          kind: "COVERAGE_UPDATE",
-          level: "WARN",
-          message: `widened recency window to ${windowHours}h · ${filtered.fresh.length} fresh candidates`,
-          meta: { windowHours, fresh: filtered.fresh.length },
-        })
-      }
+    const selection = chooseRecencyWindow(allSites, covered, {
+      primaryHours: windowHours,
+      maxHours: MAX_WINDOW_HOURS,
+      minCandidates: MIN_CANDIDATES,
+    })
+    const filtered = selection.filtered
+    if (selection.widened) {
+      windowHours = selection.windowHours
+      await ctx.emit({
+        kind: "COVERAGE_UPDATE",
+        level: "WARN",
+        message: `widened recency window to ${windowHours}h · ${filtered.fresh.length} fresh candidates`,
+        meta: { windowHours, fresh: filtered.fresh.length },
+      })
     }
     cursor.windowHours = windowHours
     cursor.funnel.windowHours = windowHours

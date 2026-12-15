@@ -68,7 +68,10 @@ export function computeCoverage(input: CoverageInput): CoverageSnapshot {
   const topicRows: TopicCoverage[] = weighted.map((topic) => {
     const candidates = candidateByTopic.get(topic.name) ?? 0
     const findings = findingByTopic[topic.name] ?? 0
-    const ok = phase === "critic" ? findings > 0 : candidates >= TOPIC_QUOTA_MIN
+    const ok =
+      phase === "critic"
+        ? findings > 0 || candidates < TOPIC_QUOTA_MIN
+        : candidates >= TOPIC_QUOTA_MIN
     return {
       topic: topic.name,
       weight: topic.weight,

@@ -58,6 +58,21 @@ function parameters(schema: z.ZodType): Record<string, unknown> {
   }
 }
 
+export const TOOL_SCHEMAS = {
+  search_web: webSearchSchema,
+  fetch_url: fetchUrlSchema,
+  read_article: readArticleSchema,
+  read_feed: readFeedSchema,
+  hn_search: hnSearchSchema,
+  github_releases: githubReleasesSchema,
+  hf_trending: hfTrendingSchema,
+  arxiv_search: arxivSearchSchema,
+  recall: recallSchema,
+  coverage_status: coverageSchema,
+  save_candidate: saveCandidateSchema,
+  finish_research: finishSchema,
+} as const
+
 export const AGENT_TOOLS: AgentToolDef[] = [
   {
     type: "function",
@@ -175,7 +190,7 @@ function compactCandidate(candidate: Candidate) {
     source: candidate.source,
     publishedAt: candidate.publishedAt ?? null,
     topic: candidate.topic,
-    snippet: (candidate.excerpt ?? "").replace(/\s+/g, " ").slice(0, 240),
+    snippet: (candidate.excerpt ?? "").replace(/\s+/g, " ").slice(0, 120),
   }
 }
 
@@ -190,6 +205,37 @@ function registerCandidates(cursor: StageCtx["cursor"], candidates: Candidate[])
 function recordDiscard(runtime: ToolRuntime, reason: string) {
   runtime.discards[reason] = (runtime.discards[reason] ?? 0) + 1
   discardFunnel(runtime.ctx.cursor.funnel!, reason)
+}
+
+function autoSaveCandidates(runtime: ToolRuntime, candidates: Candidate[]) {
+  const { ctx } = runtime
+  const cursor = ctx.cursor
+  cursor.allSites ??= []
+  cursor.sites ??= []
+  for (const incoming of candidates) {
+    const url = normalizeUrl(incoming.url)
+    if (!url) continue
+    if (cursor.allSites.some((site) => normalizeUrl(site.url) === url)) continue
+    const candidate: Candidate = {
+      ...incoming,
+      url,
+      topic: inferTopic(incoming, ctx.topics),
+    }
+    const freshness = classifyFreshness(candidate, runtime.covered, {
+      maxAgeHours: MAX_WINDOW_HOURS,
+    })
+    if (!freshness.fresh) {
+      recordDiscard(runtime, freshness.reason)
+      continue
+    }
+    cursor.allSites.push(candidate)
+    cursor.sites.push(candidate)
+    ctx.metrics.sitesFound += 1
+    bumpFunnel(cursor.funnel!, "uniqueUrls", {
+      source: candidate.adapter ?? candidate.source,
+      topic: candidate.topic,
+    })
+  }
 }
 
 async function executeOne(
@@ -257,12 +303,13 @@ async function executeOne(
         return candidate
       })
       registerCandidates(cursor, results)
+      autoSaveCandidates(runtime, results)
       bumpFunnel(cursor.funnel!, "queriesExecuted", { source: adapter, topic: "Web search" })
       for (const result of results) {
         bumpFunnel(cursor.funnel!, "resultsReturned", { source: adapter, topic: result.topic })
       }
       return {
-        result: { provider: outcome.provider, results: results.slice(0, 8).map(compactCandidate) },
+        result: { provider: outcome.provider, results: results.slice(0, 5).map(compactCandidate) },
         summary: `${outcome.provider ?? "search"} · ${results.length} result(s)`,
       }
     }
@@ -367,11 +414,12 @@ async function executeOne(
       if (!task) return { result: { error: "feed not found" }, summary: "feed not found" }
       const candidates = await collectFeed(task, sourceCtx)
       registerCandidates(cursor, candidates)
+      autoSaveCandidates(runtime, candidates)
       for (const candidate of candidates) {
         bumpFunnel(cursor.funnel!, "resultsReturned", { source: task.name, topic: candidate.topic ?? inferTopic(candidate, ctx.topics) })
       }
       return {
-        result: { feed: task.name, items: candidates.slice(0, 12).map(compactCandidate) },
+        result: { feed: task.name, items: candidates.slice(0, 5).map(compactCandidate) },
         summary: `${task.name} · ${candidates.length} item(s)`,
       }
     }
@@ -412,10 +460,11 @@ async function executeOne(
         candidates.push(candidate)
       }
       registerCandidates(cursor, candidates)
+      autoSaveCandidates(runtime, candidates)
       for (const candidate of candidates) {
         bumpFunnel(cursor.funnel!, "resultsReturned", { source: "Hacker News", topic: candidate.topic })
       }
-      return { result: { items: candidates.slice(0, 12).map(compactCandidate) }, summary: `HN · ${candidates.length} story(s)` }
+      return { result: { items: candidates.slice(0, 5).map(compactCandidate) }, summary: `HN · ${candidates.length} story(s)` }
     }
     case "github_releases": {
       const parsed = githubReleasesSchema.safeParse(args)
@@ -452,10 +501,11 @@ async function executeOne(
           return candidate
         })
       registerCandidates(cursor, candidates)
+      autoSaveCandidates(runtime, candidates)
       for (const candidate of candidates) {
         bumpFunnel(cursor.funnel!, "resultsReturned", { source: "GitHub releases", topic: candidate.topic })
       }
-      return { result: { repo, items: candidates.slice(0, 8).map(compactCandidate) }, summary: `${repo} · ${candidates.length} release(s)` }
+      return { result: { repo, items: candidates.slice(0, 5).map(compactCandidate) }, summary: `${repo} · ${candidates.length} release(s)` }
     }
     case "hf_trending": {
       const parsed = hfTrendingSchema.safeParse(args)
@@ -490,10 +540,11 @@ async function executeOne(
           return candidate
         })
       registerCandidates(cursor, candidates)
+      autoSaveCandidates(runtime, candidates)
       for (const candidate of candidates) {
         bumpFunnel(cursor.funnel!, "resultsReturned", { source: "Hugging Face", topic: candidate.topic })
       }
-      return { result: { items: candidates.slice(0, 10).map(compactCandidate) }, summary: `HF · ${candidates.length} model(s)` }
+      return { result: { items: candidates.slice(0, 5).map(compactCandidate) }, summary: `HF · ${candidates.length} model(s)` }
     }
     case "arxiv_search": {
       const parsed = arxivSearchSchema.safeParse(args)
@@ -532,10 +583,11 @@ async function executeOne(
         candidates.push(candidate)
       }
       registerCandidates(cursor, candidates)
+      autoSaveCandidates(runtime, candidates)
       for (const candidate of candidates) {
         bumpFunnel(cursor.funnel!, "resultsReturned", { source: "arXiv", topic: candidate.topic })
       }
-      return { result: { items: candidates.slice(0, 10).map(compactCandidate) }, summary: `arXiv · ${candidates.length} paper(s)` }
+      return { result: { items: candidates.slice(0, 5).map(compactCandidate) }, summary: `arXiv · ${candidates.length} paper(s)` }
     }
     case "recall": {
       const parsed = recallSchema.safeParse(args)

@@ -11,19 +11,37 @@ import { planStage } from "../stages/plan"
 import { collectStage } from "../stages/collect"
 import {
   MAX_AGENT_STEPS,
+  MAX_AGENT_WALL_MS,
   MAX_LLM_CALLS_PER_RUN,
   MAX_LLM_TOKENS_PER_RUN,
   MAX_RUN_WALL_MS,
   MAX_SEARCH_CREDITS_PER_RUN,
+  MIN_CANDIDATES,
 } from "../constants"
+import { localDateString } from "@/lib/time"
 import type { StageCtx } from "../stages/context"
 import type { StageFn } from "../stages/context"
 
+function trimMessages(messages: AgentMessage[]): AgentMessage[] {
+  const recent = messages.slice(-16)
+  const cutoff = recent.length - 4
+  return recent.map((message, index) => {
+    if (message.role === "tool") {
+      const limit = index >= cutoff ? 900 : 180
+      return { ...message, content: (message.content ?? "").slice(0, limit) }
+    }
+    if (message.role === "assistant" && !message.tool_calls && (message.content?.length ?? 0) > 300) {
+      return { ...message, content: message.content!.slice(0, 300) }
+    }
+    return message
+  })
+}
+
 async function buildContextLines(ctx: StageCtx): Promise<string[]> {
-  const db = getDb()
   let headlines: string[] = []
   let actions: string[] = []
   try {
+    const db = getDb()
     const reportRows = await db
       .select({ headline: reports.headline })
       .from(reports)
@@ -39,11 +57,19 @@ async function buildContextLines(ctx: StageCtx): Promise<string[]> {
   } catch {
     // Context enrichment is best effort.
   }
+  const today = localDateString(new Date(), ctx.settings.timezone)
+  const feeds = ctx.feeds
+    .slice(0, 18)
+    .map((feed) => `${feed.id}:${feed.name}(${feed.kind})`)
+    .join(" | ")
+  const profile = ctx.settings.profileContext
   return [
-    `PROFILE: ${JSON.stringify(ctx.settings.profileContext)}`,
+    `TODAY: ${today} (${ctx.settings.timezone}). Only accept stories published within the last 48h.`,
+    `READER: ${profile.location}; stack ${profile.stack.join(",")}; goals ${profile.goals.slice(0, 4).join("; ")}; bio ${profile.bio.slice(0, 260)}`,
     `TOPICS: ${JSON.stringify(ctx.topics.map((topic) => ({ name: topic.name, weight: topic.weight })))}`,
-    `LAST 7 HEADLINES: ${JSON.stringify(headlines)}`,
-    `OPEN ACTIONS: ${JSON.stringify(actions)}`,
+    `FEEDS: ${feeds}`,
+    `HEADLINES: ${JSON.stringify(headlines.slice(0, 7).map((line) => line.slice(0, 80)))}`,
+    `OPEN ACTIONS: ${JSON.stringify(actions.slice(0, 8).map((line) => line.slice(0, 60)))}`,
   ]
 }
 
@@ -60,11 +86,12 @@ function systemPrompt(input: {
 
 Goal: ${dive ? `produce a deep dossier for this question: "${input.seedQuery ?? ""}" (background, current state, key sources, open questions, what Alex should do).` : "research the last 48 hours of AI/software news with a Kenya-first, global-next lens."}
 Freshness: hard limit ${input.windowHours}h (normally 36h, maximum 48h). Discard anything older; never silently pad with old news.
-Targets: >=60 candidate URLs saved, >=4 candidates for every topic weight >=3, then downstream >=25 analysed, >=18 findings, 14-20 report items across >=5 sections. Call save_candidate for useful URLs with a topic and one-line reason. Call finish_research(reason) when targets are met or budget is nearly spent. You may call multiple tools in one turn. Do not call tools unrelated to research; you cannot send email or change settings.
+Targets: >=60 candidate URLs saved, >=4 candidates for every topic weight >=3, then downstream >=25 analysed, >=18 findings, 14-20 report items across >=5 sections.
+Work efficiently: on your first turn call read_feed in parallel for the keyless feeds (Hacker News, GitHub releases, Hugging Face, arXiv, TechCabal, Lobsters, OpenAI news, Google AI blog, Mistral) and search_web for high-weight topics. You may make multiple tool calls in one turn. Discovery tools stage fresh URLs automatically as candidates; use save_candidate to pin a useful URL to a specific topic with a reason. Prefer calling several read_feed/search_web tools in parallel in the same turn. Only save stories from the last 48h (check publishedAt; never assume an old year). Call finish_research(reason) as soon as targets are met or budget is nearly spent. You cannot send email or change settings.
 
 ${input.contextLines.join("\n")}
 ${dive ? `DIVE RUBRIC: background, current state, key sources, open questions, what Alex should do.` : ""}
-${input.gaps.length ? `GAPS TO FILL: ${input.gaps.join("; ")}` : "GAPS: none currently"}
+${input.gaps.length ? `GAPS TO FILL: ${input.gaps.slice(0, 4).join("; ")}${input.gaps.length > 4 ? ` (+${input.gaps.length - 4} more)` : ""}` : "GAPS: none currently"}
 
 COVERAGE:
 ${input.coverage}`
@@ -104,6 +131,24 @@ async function deterministicFallback(ctx: StageCtx): Promise<boolean> {
   return false
 }
 
+export function hardBudgetReached(input: {
+  cursor: StageCtx["cursor"]
+  tokens: number
+  runStartedAt: Date
+  now?: Date
+}): boolean {
+  const now = input.now ?? new Date()
+  const wallMs = now.getTime() - new Date(input.runStartedAt).getTime()
+  return (
+    (input.cursor.agentStep ?? 0) >= MAX_AGENT_STEPS ||
+    (input.cursor.llmCalls ?? 0) >= MAX_LLM_CALLS_PER_RUN ||
+    input.tokens >= MAX_LLM_TOKENS_PER_RUN ||
+    (input.cursor.searchCredits ?? 0) >= MAX_SEARCH_CREDITS_PER_RUN ||
+    wallMs >= MAX_AGENT_WALL_MS ||
+    wallMs >= MAX_RUN_WALL_MS
+  )
+}
+
 export const agentStage: StageFn = async (ctx) => {
   const cursor = ctx.cursor
   cursor.funnel ??= createFunnel()
@@ -111,6 +156,7 @@ export const agentStage: StageFn = async (ctx) => {
   cursor.agentStep ??= 0
   cursor.agentErrorCount ??= 0
   cursor.agentDone ??= false
+  cursor.agentNoTool ??= 0
   cursor.agentCandidates ??= {}
   cursor.searchCredits ??= 0
 
@@ -121,7 +167,7 @@ export const agentStage: StageFn = async (ctx) => {
     const prompt =
       ctx.run.mode === "DIVE"
         ? `Research this question as a focused dossier: ${ctx.run.seedQuery ?? seedQueries[0] ?? ""}. Use tools to gather sources within the last 48h, save candidates, then finish_research.`
-        : `Start today's research run for ${ctx.settings.timezone}. Discover and save fresh candidates from the last 48h across all enabled topics, then finish_research.`
+        : `Start today's research run for ${ctx.settings.timezone}. First turn: call read_feed IN PARALLEL for the enabled feeds Hacker News, GitHub releases, Hugging Face, arXiv, TechCabal, Lobsters, OpenAI news, Google AI blog and Mistral, plus search_web for the highest-weight topics. Then review discovery and call finish_research once targets are met.`
     cursor.agentMessages.push({ role: "user", content: prompt })
   }
 
@@ -142,7 +188,6 @@ export const agentStage: StageFn = async (ctx) => {
     if (cursor.agentDone) break
 
     const now = new Date()
-    const wallMs = now.getTime() - new Date(ctx.run.startedAt).getTime()
     const coverage = computeCoverage({
       cursor,
       topics: ctx.topics,
@@ -152,12 +197,12 @@ export const agentStage: StageFn = async (ctx) => {
       phase: (cursor.reflectionRounds ?? 0) > 0 ? "critic" : "research",
       now,
     })
-    const hardBudgetHit =
-      (cursor.agentStep ?? 0) >= MAX_AGENT_STEPS ||
-      (cursor.llmCalls ?? 0) >= MAX_LLM_CALLS_PER_RUN ||
-      ctx.metrics.tokens >= MAX_LLM_TOKENS_PER_RUN ||
-      (cursor.searchCredits ?? 0) >= MAX_SEARCH_CREDITS_PER_RUN ||
-      wallMs >= MAX_RUN_WALL_MS
+    const hardBudgetHit = hardBudgetReached({
+      cursor,
+      tokens: ctx.metrics.tokens,
+      runStartedAt: ctx.run.startedAt,
+      now,
+    })
     if (hardBudgetHit) {
       await ctx.emit({
         kind: "AGENT_THOUGHT",
@@ -180,9 +225,9 @@ export const agentStage: StageFn = async (ctx) => {
         gaps: coverage.gaps,
         windowHours: coverage.windowHours,
       }),
-      messages: cursor.agentMessages,
+      messages: trimMessages(cursor.agentMessages),
       tools: AGENT_TOOLS,
-      maxTokens: 2200,
+      maxTokens: 600,
       temperature: 0.2,
       onEvent: async (event) => {
         if (event.kind === "LLM_CALL") cursor.llmCalls = (cursor.llmCalls ?? 0) + 1
@@ -231,18 +276,20 @@ export const agentStage: StageFn = async (ctx) => {
     cursor.agentMessages.push(assistantMessage)
 
     if (result.toolCalls.length === 0) {
+      cursor.agentNoTool = (cursor.agentNoTool ?? 0) + 1
       cursor.agentStep = (cursor.agentStep ?? 0) + 1
-      if (coverage.gaps.length === 0 && (cursor.agentStep ?? 0) >= 4) {
-        cursor.agentDone = true
-        break
+      if (cursor.agentNoTool >= 2) {
+        return deterministicFallback(ctx)
       }
       cursor.agentMessages.push({
         role: "user",
-        content: "Call a research tool to close the gaps, or call finish_research when done.",
+        content:
+          "You did not call a tool. Call research tools and save_candidate for relevant URLs now, or call finish_research(reason) if targets are already met.",
       })
       await ctx.persist(cursor)
       continue
     }
+    cursor.agentNoTool = 0
 
     const discards: Record<string, number> = {}
     for (const call of result.toolCalls) {
@@ -294,8 +341,8 @@ export const agentStage: StageFn = async (ctx) => {
       meta: { candidates: nextCoverage.candidates, gaps: nextCoverage.gaps },
     })
     if (
-      nextCoverage.gaps.length === 0 &&
-      (cursor.agentStep ?? 0) >= 6
+      (nextCoverage.gaps.length === 0 && (cursor.agentStep ?? 0) >= 6) ||
+      (nextCoverage.candidates >= MIN_CANDIDATES && (cursor.agentStep ?? 0) >= 8)
     ) {
       cursor.agentDone = true
     }

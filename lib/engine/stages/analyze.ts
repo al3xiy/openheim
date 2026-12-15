@@ -68,13 +68,14 @@ export const analyzeStage: StageFn = async (ctx) => {
   const cursor: RunCursor = ctx.cursor
   cursor.funnel ??= createFunnel()
   const freshShortlist = cursor.shortlist ?? []
-  const shortlist = freshShortlist.slice(0, ANALYZE_LIMIT)
   cursor.analyzedUrls ??= []
   cursor.topicFindings ??= {}
   const analyzedSet = new Set(cursor.analyzedUrls)
-  const remaining = shortlist.filter((candidate) => !analyzedSet.has(candidate.url))
-  if (cursor.analyzedUrls.length === 0 && freshShortlist.length > shortlist.length) {
-    discardFunnel(cursor.funnel, "quota_skipped", freshShortlist.length - shortlist.length)
+  const limit = (cursor.reflectionRounds ?? 0) > 0 ? ANALYZE_LIMIT * 2 : ANALYZE_LIMIT
+  const bounded = freshShortlist.slice(0, limit)
+  const remaining = bounded.filter((candidate) => !analyzedSet.has(candidate.url))
+  if (cursor.analyzedUrls.length === 0 && freshShortlist.length > bounded.length) {
+    discardFunnel(cursor.funnel, "quota_skipped", freshShortlist.length - bounded.length)
   }
   cursor.findings ??= 0
   const discards: Record<string, number> = {}
@@ -115,8 +116,7 @@ export const analyzeStage: StageFn = async (ctx) => {
       break
     }
     const batch = remaining.slice(index, index + ANALYST_BATCH_SIZE)
-    const batchStart = Math.max(0, shortlist.findIndex((candidate) => candidate.url === batch[0]?.url))
-    const payload = buildAnalystPayload(batch, batchStart)
+    const payload = buildAnalystPayload(batch, index)
     const result = await chatJSON({
       role: "fast",
       chain: ctx.settings.modelChain,
@@ -126,7 +126,7 @@ export const analyzeStage: StageFn = async (ctx) => {
         profile: ctx.settings.profileContext,
       }),
       schema: analystOutputSchema,
-      maxTokens: 2400,
+      maxTokens: 1400,
       temperature: 0.2,
       onEvent: async (event) => {
         if (event.kind === "LLM_CALL") cursor.llmCalls = (cursor.llmCalls ?? 0) + 1
@@ -158,7 +158,7 @@ export const analyzeStage: StageFn = async (ctx) => {
     for (const [occurrence, finding] of result.data.findings.entries()) {
       const position = resolveFindingPosition(
         Math.floor(finding.index),
-        batchStart,
+        index,
         batch.length,
         used,
         occurrence,
@@ -173,7 +173,7 @@ export const analyzeStage: StageFn = async (ctx) => {
         await db.insert(findingsTable).values({
           runId: ctx.run.id,
           articleId,
-          topic: finding.topic.slice(0, 120),
+          topic: (candidate.topic ?? finding.topic).slice(0, 120),
           entities: finding.entities.slice(0, 12),
           summary: finding.summary.slice(0, 700),
           whyItMatters: finding.whyItMatters.slice(0, 500),

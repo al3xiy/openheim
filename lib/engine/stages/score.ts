@@ -40,8 +40,10 @@ export const scoreStage: StageFn = async (ctx) => {
   }
   if (quotaMisses.length) {
     cursor.coverage = [
-      ...(cursor.coverage ?? []),
-      ...quotaMisses.map((miss) => `${miss.topic}: only ${miss.have}/${TOPIC_QUOTA_MIN} candidates`),
+      ...new Set([
+        ...(cursor.coverage ?? []),
+        ...quotaMisses.map((miss) => `${miss.topic}: only ${miss.have}/${TOPIC_QUOTA_MIN} candidates`),
+      ]),
     ]
     await ctx.emit({
       kind: "COVERAGE_UPDATE",

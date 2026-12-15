@@ -15,13 +15,14 @@ type FindingsInput = {
   kind: ReportJSON["sections"][number]["items"][number]["kind"]
   publishedAt?: string | null
   windowLabel?: "today" | "past_48h"
+  excerpt?: string | null
 }[]
 
 const SECTION_ORDER: { key: ReportJSON["sections"][number]["key"]; title: string; match: RegExp }[] = [
   { key: "models", title: "Models", match: /model|release/i },
   { key: "openweights", title: "Open weights", match: /open|weights/i },
   { key: "agentic", title: "Agentic AI", match: /agent|mcp/i },
-  { key: "infra", title: "Infra & self-hosting", match: /infra|gpu|serve|host/i },
+  { key: "infra", title: "Infra & self-hosting", match: /infra|gpu|serv|host/i },
   { key: "dev", title: "Dev tooling", match: /dev|next|type|python/i },
   { key: "voices", title: "Voices", match: /voice|theo|prime|karpathy|willison/i },
   { key: "business", title: "Business signal", match: /business|fund|saas|africa/i },
@@ -86,13 +87,22 @@ export function fallbackReport(input: {
     topicScores.set(finding.topic, entry)
   }
 
+  const leadBody = [
+    lead?.summary ?? "",
+    lead?.whyItMatters ?? "",
+    lead?.excerpt ? lead.excerpt.slice(0, 1500) : lead?.kenyaAngle ?? lead?.globalOverlap ?? "",
+  ].filter((paragraph) => paragraph.trim().length > 0)
+  if (leadBody.length === 0) leadBody.push("No findings cleared the bar today.")
+  if (leadBody.length === 1) leadBody.push("See the linked source for the full development.")
+  if (leadBody.length === 2) leadBody.push("Treat this as a source list until the editor model is available.")
+
   return {
     headline: lead?.title ?? "A quiet day on the desk",
     deck: lead?.summary ?? "Evidence was thin today.",
     lead: {
       title: lead?.title ?? "No lead story",
       dek: lead?.whyItMatters ?? "No findings cleared the bar today.",
-      body: [lead?.summary ?? "", lead?.whyItMatters ?? "", lead?.kenyaAngle ?? ""].filter(Boolean),
+      body: leadBody.slice(0, 3),
       sourceUrls: lead ? [lead.url] : [],
       sentiment: lead?.sentiment ?? 0,
     },

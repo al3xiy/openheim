@@ -56,6 +56,7 @@ export type RunCursor = {
   agentStep?: number
   agentDone?: boolean
   agentErrorCount?: number
+  agentNoTool?: number
   agentFallback?: boolean
   agentGaps?: string[]
   agentCandidates?: Record<string, Candidate>
