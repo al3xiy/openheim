@@ -9,11 +9,11 @@ async function handle(request: NextRequest) {
   if (!hasBearerSecret(request)) return unauthorized()
   try {
     const result = await runTick(240_000)
-    return Response.json(result)
+    return Response.json(result, { headers: { "Cache-Control": "no-store" } })
   } catch (error) {
     return Response.json(
       { ok: false, error: error instanceof Error ? error.message : "tick failed" },
-      { status: 500 },
+      { status: 500, headers: { "Cache-Control": "no-store" } },
     )
   }
 }

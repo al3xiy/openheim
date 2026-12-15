@@ -71,11 +71,31 @@ Passcodes are stored as salted PBKDF2 hashes. Sessions are HMAC-signed httpOnly 
 
 ## Scheduling
 
-Vercel Hobby cron runs once a day, so custom delivery times use an external free ticker:
+Vercel Hobby cron runs once a day, so custom delivery times use **cron-job.org** (external free ticker):
 
-- **cron-job.org** (recommended): `GET https://<app>/api/cron/tick` every 10 minutes with header `Authorization: Bearer $CRON_SECRET`.
-- **GitHub Actions** alternative: `.github/workflows/tick.yml` (add `CRON_SECRET` and `OPENHEIM_APP_URL` repo secrets).
-- Vercel keeps one daily catch-up cron (`vercel.json`, 04:00 UTC ≈ 07:00 EAT).
+1. In Vercel, confirm these production environment variables are set, then redeploy:
+   - `CRON_SECRET` — a long random string, e.g. `openssl rand -hex 32`
+   - `NEXT_PUBLIC_APP_URL` — the full deployment origin, e.g. `https://<app>.vercel.app` (no trailing slash)
+2. Create a free job at [cron-job.org](https://cron-job.org):
+   - **URL:** `https://<app>.vercel.app/api/cron/tick`
+   - **Schedule:** every 10 minutes (`*/10 * * * *`)
+   - **Method:** `GET`
+   - **Header:** `Authorization: Bearer <CRON_SECRET>`
+   - Enable failure notifications and response history for visibility.
+3. Run **Test run** in cron-job.org. It should return HTTP `200` with `{"ok":true,"actions":[...]}`.
+   - `401` means the Bearer token does not match `CRON_SECRET` in Vercel.
+   - `404` means `NEXT_PUBLIC_APP_URL` / the job URL is wrong or the deployment is not live.
+4. Optional local smoke test:
+
+   ```bash
+   curl --fail --silent --show-error \
+     -H "Authorization: Bearer $CRON_SECRET" \
+     "${NEXT_PUBLIC_APP_URL%/}/api/cron/tick"
+   ```
+
+Vercel keeps one daily catch-up cron (`vercel.json`, 04:00 UTC ≈ 07:00 EAT) as a safety net. It is not a replacement for the external ticker: Hobby crons run somewhere within the hour, and the catch-up path only covers the default morning window, not custom delivery times.
+
+The old GitHub Actions ticker has been removed because scheduled workflows are delayed/inconsistent and its missing `OPENHEIM_APP_URL` secret caused the `curl: (3) URL rejected: No host part in the URL` failure.
 
 ## Deploy
 
