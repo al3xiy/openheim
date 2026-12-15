@@ -7,32 +7,41 @@ import { emit } from "./events"
 import { acquireLease, releaseLease } from "./lock"
 import { maybeSendRun } from "@/lib/email/send"
 import { metricsOf, type StageCtx, type StageEvent, type StageFn } from "./stages/context"
+import { agentStage } from "./agent/loop"
+import { criticStage } from "./agent/critic"
 import { analyzeStage } from "./stages/analyze"
-import { collectStage } from "./stages/collect"
 import { curateStage } from "./stages/curate"
 import { extractStage } from "./stages/extract"
-import { planStage } from "./stages/plan"
 import { renderStage } from "./stages/render"
 import { scoreStage } from "./stages/score"
 import { synthesizeStage } from "./stages/synthesize"
 import type { RunCursor } from "./types"
 
 const STAGE_FNS: Partial<Record<StageName, StageFn>> = {
-  PLAN: planStage,
-  COLLECT: collectStage,
+  AGENT: agentStage,
   EXTRACT: extractStage,
   SCORE: scoreStage,
   ANALYZE: analyzeStage,
   SYNTHESIZE: synthesizeStage,
+  CRITIC: criticStage,
   CURATE: curateStage,
   RENDER: renderStage,
+}
+
+function normalizeStage(stage: unknown): StageName | null {
+  if (stage === "PLAN" || stage === "COLLECT") return "AGENT"
+  return typeof stage === "string" && (STAGES as readonly string[]).includes(stage)
+    ? (stage as StageName)
+    : null
 }
 
 function normalizeCursor(raw: Run["cursor"]): RunCursor {
   const cursor = (raw ?? {}) as Partial<RunCursor>
   return {
-    stage: cursor.stage && STAGES.includes(cursor.stage) ? cursor.stage : "PLAN",
-    stagesDone: Array.isArray(cursor.stagesDone) ? cursor.stagesDone : [],
+    stage: normalizeStage(cursor.stage) ?? "AGENT",
+    stagesDone: Array.isArray(cursor.stagesDone)
+      ? cursor.stagesDone.map((stage) => normalizeStage(stage) ?? stage)
+      : [],
     ...cursor,
   } as RunCursor
 }
@@ -111,7 +120,7 @@ export async function advance(
   }
 
   const deadline = Date.now() + budgetMs
-  let stage: StageName = "PLAN"
+  let stage: StageName = "AGENT"
   try {
     let run = await loadRun(runId)
     if (!run) return { ok: false, status: "MISSING", skipped: "missing" }
@@ -190,7 +199,9 @@ export async function advance(
       }
 
       cursor.stagesDone = [...new Set([...cursor.stagesDone, stage])]
-      const next = STAGES[STAGES.indexOf(stage) + 1]
+      const override = cursor.nextStageOverride
+      if (override) cursor.nextStageOverride = undefined
+      const next = override ?? STAGES[STAGES.indexOf(stage) + 1]
 
       if (stage === "RENDER" || !next || next === "SEND") {
         await persist(cursor)

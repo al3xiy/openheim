@@ -22,18 +22,20 @@ export function describeRun(run: Run | null, settings: Settings): StatusPill {
     case "QUEUED":
       return { label: "Queued", detail: "waiting for the desk", href: `/agent`, live: true }
     case "RUNNING": {
-      const stage = String((run.cursor as { stage?: string } | null)?.stage ?? "PLAN")
+      const stage = String((run.cursor as { stage?: string } | null)?.stage ?? "AGENT")
       const found = run.stats?.sitesFound ?? 0
       const label =
-        stage === "COLLECT"
-          ? `Searching · ${found} sources`
+        stage === "AGENT" || stage === "COLLECT"
+          ? `Researching · ${found} sources`
           : stage === "ANALYZE"
             ? "Analysing"
             : stage === "SYNTHESIZE"
               ? "Writing"
-              : stage === "EXTRACT"
-                ? "Reading"
-                : "Working"
+              : stage === "CRITIC"
+                ? "Critiquing"
+                : stage === "EXTRACT"
+                  ? "Reading"
+                  : "Working"
       return { label, detail: stage, href: "/agent", live: true }
     }
     case "READY":

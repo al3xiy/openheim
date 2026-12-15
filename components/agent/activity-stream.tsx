@@ -6,6 +6,7 @@ import type { AgentEvent } from "./types"
 
 const FILTERS = [
   { key: "all", label: "All" },
+  { key: "reasoning", label: "Reasoning" },
   { key: "found", label: "Found" },
   { key: "failed", label: "Failed" },
   { key: "empty", label: "Empty" },
@@ -35,9 +36,25 @@ const FAILED_KINDS = new Set([
   "RUN_FAIL",
 ])
 const EMPTY_KINDS = new Set(["SEARCH_EMPTY", "FEED_EMPTY"])
+const REASONING_KINDS = new Set([
+  "AGENT_THOUGHT",
+  "TOOL_CALL",
+  "TOOL_RESULT",
+  "COVERAGE_UPDATE",
+  "CRITIC_VERDICT",
+  "REFLECTION_START",
+  "DISCARDED",
+])
 
 function glyph(event: AgentEvent): string {
   if (event.kind === "FINDING") return "◆"
+  if (event.kind === "AGENT_THOUGHT") return "…"
+  if (event.kind === "TOOL_CALL") return "→"
+  if (event.kind === "TOOL_RESULT") return "←"
+  if (event.kind === "CRITIC_VERDICT") return "⚖"
+  if (event.kind === "REFLECTION_START") return "↻"
+  if (event.kind === "COVERAGE_UPDATE") return "▦"
+  if (event.kind === "DISCARDED") return "⊘"
   if (event.level === "SUCCESS") return "✓"
   if (event.level === "FAIL") return "✗"
   if (event.level === "EMPTY") return "○"
@@ -56,6 +73,7 @@ function glyphColor(event: AgentEvent): string {
 
 function matches(event: AgentEvent, filter: FilterKey): boolean {
   if (filter === "all") return true
+  if (filter === "reasoning") return REASONING_KINDS.has(event.kind)
   if (filter === "found") return FOUND_KINDS.has(event.kind)
   if (filter === "empty") return EMPTY_KINDS.has(event.kind) || event.level === "EMPTY"
   return FAILED_KINDS.has(event.kind) || event.level === "FAIL"

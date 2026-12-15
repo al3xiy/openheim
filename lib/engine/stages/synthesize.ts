@@ -3,7 +3,7 @@ import { getDb } from "@/db"
 import { actionItems, articles, findings as findingsTable, reports, runs } from "@/db/schema"
 import { haveGroq } from "@/lib/llm/available"
 import { chatJSON } from "@/lib/llm/groq"
-import { editorSystem, synthesisUser } from "@/lib/llm/prompts"
+import { editorSystem, leadWriterUser, synthesisUser } from "@/lib/llm/prompts"
 import { type ReportJSON } from "@/lib/report/schema"
 import { normalizeReportDraft } from "@/lib/report/normalize"
 import { z } from "zod"
@@ -232,6 +232,71 @@ export const synthesizeStage: StageFn = async (ctx) => {
     })
   }
 
+  // The lead is written from the full fetched article text (up to 6000 chars),
+  // not from a 700-char analyst excerpt.
+  if (
+    report &&
+    haveGroq() &&
+    (cursor.llmCalls ?? 0) < MAX_LLM_CALLS_PER_RUN &&
+    ctx.metrics.tokens < MAX_LLM_TOKENS_PER_RUN
+  ) {
+    const leadFinding =
+      findings.find((finding) =>
+        report!.lead.sourceUrls.some((url) => normalizeUrl(url) === normalizeUrl(finding.url)),
+      ) ?? findings[0]
+    if (leadFinding) {
+      const leadSchema = z.object({
+        title: z.string(),
+        dek: z.string(),
+        body: z.array(z.string()).min(1).max(3),
+        sourceUrls: z.array(z.string()).min(1),
+        sentiment: z.number().min(-1).max(1),
+      })
+      const leadResult = await chatJSON({
+        role: "smart",
+        chain: ctx.settings.modelChain,
+        system: editorSystem(ctx.settings.profileContext),
+        user: leadWriterUser({
+          draft: report.lead,
+          finding: {
+            title: leadFinding.title,
+            source: leadFinding.source,
+            url: leadFinding.url,
+            summary: leadFinding.summary,
+            whyItMatters: leadFinding.whyItMatters,
+            kenyaAngle: leadFinding.kenyaAngle,
+            globalOverlap: leadFinding.globalOverlap,
+            excerpt: leadFinding.excerpt,
+          },
+          profile: ctx.settings.profileContext,
+        }),
+        schema: leadSchema,
+        maxTokens: 1200,
+        temperature: 0.2,
+        onEvent: async (event) => {
+          if (event.kind === "LLM_CALL") cursor.llmCalls = (cursor.llmCalls ?? 0) + 1
+          await ctx.emit(event)
+        },
+      })
+      if (leadResult) {
+        report = {
+          ...report,
+          lead: {
+            ...report.lead,
+            title: leadResult.data.title,
+            dek: leadResult.data.dek,
+            body: leadResult.data.body,
+            sourceUrls: leadResult.data.sourceUrls.filter(
+              (url) => normalizeUrl(url) === normalizeUrl(leadFinding.url),
+            ),
+            sentiment: leadResult.data.sentiment,
+          },
+        }
+        if (report.lead.sourceUrls.length === 0) report.lead.sourceUrls = [leadFinding.url]
+      }
+    }
+  }
+
   const trimmed = trimReport(report, REPORT_MAX_ITEMS)
   const keyTakeaways =
     trimmed.keyTakeaways.length > 0
@@ -295,6 +360,47 @@ export const synthesizeStage: StageFn = async (ctx) => {
     })),
   }))
 
+  const itemCount = finalReport.sections.reduce((sum, section) => sum + section.items.length, 0)
+  // On a critic reflection round the same run updates its draft instead of creating an orphan report.
+  const existingReportId = cursor.reportId ?? ctx.run.reportId
+  let reportId = existingReportId ?? ""
+  let reportNumber = 0
+  if (existingReportId) {
+    const updated = await db
+      .update(reports)
+      .set({
+        localDate,
+        headline: finalReport.headline.slice(0, 300),
+        json: finalReport,
+        html: "",
+        text: "",
+      })
+      .where(eq(reports.id, existingReportId))
+      .returning({ id: reports.id, number: reports.number })
+    if (updated[0]) {
+      reportId = updated[0].id
+      reportNumber = updated[0].number
+    }
+  }
+  if (!reportId) {
+    const [inserted] = await db
+      .insert(reports)
+      .values({
+        localDate,
+        headline: finalReport.headline.slice(0, 300),
+        json: finalReport,
+        html: "",
+        text: "",
+      })
+      .returning({ id: reports.id, number: reports.number })
+    reportId = inserted.id
+    reportNumber = inserted.number
+    await db.update(runs).set({ reportId }).where(eq(runs.id, ctx.run.id))
+  }
+  cursor.reportId = reportId
+  cursor.reportDraft = { number: reportNumber, localDate }
+  cursor.reportItemCount = itemCount
+  cursor.reportSectionCount = finalReport.sections.length
   for (const section of finalReport.sections) {
     for (const item of section.items) {
       bumpFunnel(cursor.funnel, "items", {
@@ -303,25 +409,10 @@ export const synthesizeStage: StageFn = async (ctx) => {
       })
     }
   }
-  const [inserted] = await db
-    .insert(reports)
-    .values({
-      localDate,
-      headline: finalReport.headline.slice(0, 300),
-      json: finalReport,
-      html: "",
-      text: "",
-    })
-    .returning({ id: reports.id, number: reports.number })
-
-  await db.update(runs).set({ reportId: inserted.id }).where(eq(runs.id, ctx.run.id))
-  cursor.reportId = inserted.id
-  cursor.reportDraft = { number: inserted.number, localDate }
-  const itemCount = finalReport.sections.reduce((sum, section) => sum + section.items.length, 0)
   await ctx.emit({
     kind: "STAGE_DONE",
     level: "SUCCESS",
-    message: `edition written · issue ${inserted.number} · ${itemCount} items across ${finalReport.sections.length} sections${cursor.thin ? " · below target" : ""}`,
+    message: `edition written · issue ${reportNumber} · ${itemCount} items across ${finalReport.sections.length} sections${cursor.thin ? " · below target" : ""}`,
   })
   await ctx.persist(cursor)
   return true

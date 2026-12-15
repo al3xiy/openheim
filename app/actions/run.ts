@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache"
 import { and, eq } from "drizzle-orm"
 import { z } from "zod"
 import { getDb } from "@/db"
-import { runs } from "@/db/schema"
+import { actionItems, runs } from "@/db/schema"
 import { getSettings, updateSettings } from "@/lib/settings"
 import {
   cancelRun,
@@ -226,17 +226,44 @@ export async function focusedResearchAction(question: string): Promise<ActionRes
     sendRequested: false,
     sendAt: null,
     holdUntilSendAt: false,
+    mode: "DIVE",
+    seedQuery: trimmed,
   })
   if (attached) {
     return { ok: false, message: "A run is already active — wait for it to finish", runId: run.id }
   }
+  const existing = await db
+    .select({ id: actionItems.id })
+    .from(actionItems)
+    .where(and(eq(actionItems.type, "RESEARCH"), eq(actionItems.title, trimmed.slice(0, 300))))
+    .limit(1)
+  let researchItemId = existing[0]?.id
+  if (!researchItemId) {
+    const [created] = await db
+      .insert(actionItems)
+      .values({
+        type: "RESEARCH",
+        title: trimmed.slice(0, 300),
+        detail: "Focused deep-dive run requested from the research queue.",
+        horizon: "WEEK",
+        status: "ACCEPTED",
+        impact: 3,
+        effort: 2,
+        sourceUrls: [],
+      })
+      .returning({ id: actionItems.id })
+    researchItemId = created.id
+  }
   await db
     .update(runs)
     .set({
+      mode: "DIVE",
+      seedQuery: trimmed,
       cursor: {
-        stage: "PLAN",
+        stage: "AGENT",
         stagesDone: [],
         seedQueries: [`${trimmed}`, `${trimmed} this week`],
+        researchItemId,
       },
     })
     .where(eq(runs.id, run.id))

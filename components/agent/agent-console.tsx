@@ -139,7 +139,7 @@ export function AgentConsole({
     )
   }
 
-  const stage = run.cursor?.stage ?? "PLAN"
+  const stage = run.cursor?.stage ?? "AGENT"
   const prepared = Boolean(run.reportId) && ["READY", "SENDING", "SENT"].includes(run.status)
   const wasActivation = run.trigger === "ACTIVATION"
   const started = localParts(new Date(run.startedAt), settings.timezone)

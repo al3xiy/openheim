@@ -25,7 +25,7 @@ export async function activateAgent(): Promise<ActivationResult> {
   if (!attached) {
     // Make the activation visible instantly; the first stage follows via advance().
     await emit(run.id, {
-      stage: "PLAN",
+      stage: "AGENT",
       kind: "SEARCH_START",
       level: "INFO",
       message: "activation · search starting automatically",

@@ -86,7 +86,7 @@ export async function runTick(budgetMs = 240_000): Promise<TickResult> {
           sendRequested: true,
           sendAt,
           holdUntilSendAt: settings.holdUntilDeliveryTime,
-          cursor: { stage: "PLAN", stagesDone: [] },
+          cursor: { stage: "AGENT", stagesDone: [] },
           stats: { queries: 0, sitesFound: 0, failures: 0, empties: 0, llmCalls: 0, tokens: 0 },
         })
         .onConflictDoNothing({ target: runs.slotKey })
@@ -171,7 +171,7 @@ export async function runCatchup(): Promise<TickResult> {
         sendRequested: true,
         sendAt: null,
         holdUntilSendAt: false,
-        cursor: { stage: "PLAN", stagesDone: [] },
+        cursor: { stage: "AGENT", stagesDone: [] },
         stats: { queries: 0, sitesFound: 0, failures: 0, empties: 0, llmCalls: 0, tokens: 0 },
       })
       actions.push("catch-up run created")

@@ -49,6 +49,23 @@ export type RunCursor = {
   filterApplied?: boolean
   allSites?: Candidate[]
   filteredSites?: Candidate[]
+  analyzedUrls?: string[]
+  topicFindings?: Record<string, number>
+  searchCredits?: number
+  agentMessages?: import("@/lib/llm/tools").AgentMessage[]
+  agentStep?: number
+  agentDone?: boolean
+  agentErrorCount?: number
+  agentFallback?: boolean
+  agentGaps?: string[]
+  agentCandidates?: Record<string, Candidate>
+  reflectionRounds?: number
+  criticVerdict?: string
+  lastCoverage?: string
+  nextStageOverride?: StageName
+  researchItemId?: string
+  reportItemCount?: number
+  reportSectionCount?: number
   seedQueries?: string[]
   plan?: {
     queries: PlannedQuery[]

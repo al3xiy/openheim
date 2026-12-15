@@ -11,6 +11,8 @@ export type CreateRunOptions = {
   sendAt?: Date | null
   holdUntilSendAt?: boolean
   slotKey?: string | null
+  mode?: string
+  seedQuery?: string | null
 }
 
 export async function getActiveRun(): Promise<Run | null> {
@@ -61,9 +63,11 @@ export async function createOrAttachRun(
     return { run: active, attached: true }
   }
 
-  const cursor = { stage: "PLAN", stagesDone: [] as string[] }
+  const cursor = { stage: "AGENT", stagesDone: [] as string[] }
   const values = {
     trigger: options.trigger,
+    mode: options.mode ?? "DAILY",
+    seedQuery: options.seedQuery ?? null,
     sendRequested: options.sendRequested,
     sendAt: options.sendAt ?? null,
     holdUntilSendAt: options.holdUntilSendAt ?? false,

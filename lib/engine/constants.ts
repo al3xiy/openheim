@@ -1,10 +1,10 @@
 export const STAGES = [
-  "PLAN",
-  "COLLECT",
+  "AGENT",
   "EXTRACT",
   "SCORE",
   "ANALYZE",
   "SYNTHESIZE",
+  "CRITIC",
   "CURATE",
   "RENDER",
   "SEND",
@@ -13,12 +13,12 @@ export const STAGES = [
 export type StageName = (typeof STAGES)[number]
 
 export const STAGE_LABELS: Record<StageName, string> = {
-  PLAN: "Planning",
-  COLLECT: "Collecting sources",
+  AGENT: "Researching",
   EXTRACT: "Reading articles",
   SCORE: "Ranking",
   ANALYZE: "Analysing",
   SYNTHESIZE: "Writing the edition",
+  CRITIC: "Critic pass",
   CURATE: "Filing actions",
   RENDER: "Rendering",
   SEND: "Sending",

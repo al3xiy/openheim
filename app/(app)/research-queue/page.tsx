@@ -40,12 +40,67 @@ export default async function ResearchQueuePage() {
         <div className="border-t border-hairline">
           {rows.map((row) => (
             <article key={row.id} className="flex flex-wrap items-start justify-between gap-6 border-b border-hairline py-6">
-              <div className="max-w-2xl space-y-1">
+              <div className="max-w-2xl space-y-2">
                 <p className="text-base">{row.title}</p>
                 <p className="text-sm text-ink-2">{row.detail}</p>
                 <p className="text-[10px] tracking-[0.12em] text-ink-3 uppercase">
                   {row.status.replace("_", " ")} · horizon {row.horizon}
                 </p>
+                {row.dossier ? (
+                  <details className="rounded-lg border border-hairline bg-paper px-3 py-2 text-sm">
+                    <summary className="cursor-pointer text-[10px] font-semibold tracking-[0.12em] text-primary uppercase">
+                      Dossier · {row.dossier.headline ?? "focused research"}
+                    </summary>
+                    <div className="mt-3 space-y-3">
+                      {row.dossier.background ? (
+                        <div>
+                          <p className="label-caps">Background</p>
+                          <p className="mt-1 text-xs leading-relaxed text-ink-2">{row.dossier.background}</p>
+                        </div>
+                      ) : null}
+                      {row.dossier.currentState ? (
+                        <div>
+                          <p className="label-caps">Current state</p>
+                          <p className="mt-1 whitespace-pre-line text-xs leading-relaxed text-ink-2">{row.dossier.currentState}</p>
+                        </div>
+                      ) : null}
+                      {row.dossier.keySources?.length ? (
+                        <div>
+                          <p className="label-caps">Key sources</p>
+                          <ul className="mt-1 space-y-1 text-xs">
+                            {row.dossier.keySources.map((source) => (
+                              <li key={source.url}>
+                                <a href={source.url} target="_blank" rel="noreferrer" className="text-primary underline-offset-2 hover:underline">
+                                  {source.title}
+                                </a>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ) : null}
+                      {row.dossier.openQuestions?.length ? (
+                        <div>
+                          <p className="label-caps">Open questions</p>
+                          <ul className="mt-1 list-disc space-y-1 pl-4 text-xs text-ink-2">
+                            {row.dossier.openQuestions.map((question) => (
+                              <li key={question}>{question}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      ) : null}
+                      {row.dossier.whatAlexShouldDo?.length ? (
+                        <div>
+                          <p className="label-caps">What Alex should do</p>
+                          <ul className="mt-1 list-disc space-y-1 pl-4 text-xs text-ink-2">
+                            {row.dossier.whatAlexShouldDo.map((action) => (
+                              <li key={action}>{action}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      ) : null}
+                    </div>
+                  </details>
+                ) : null}
               </div>
               <ItemControls
                 id={row.id}

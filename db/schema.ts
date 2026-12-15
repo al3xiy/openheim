@@ -145,9 +145,22 @@ export const reports = pgTable("reports", {
   createdAt: created(),
 })
 
+export type DossierPayload = {
+  question?: string
+  headline?: string
+  background?: string
+  currentState?: string
+  keySources?: { title: string; url: string; source?: string }[]
+  openQuestions?: string[]
+  whatAlexShouldDo?: string[]
+  generatedAt?: string
+}
+
 export const runs = pgTable("runs", {
   id: pk(),
   trigger: runTrigger("trigger").notNull(),
+  mode: text("mode").notNull().default("DAILY"),
+  seedQuery: text("seed_query"),
   status: runStatus("status").notNull().default("QUEUED"),
   slotKey: text("slot_key").unique(),
   sendRequested: boolean("send_requested").notNull().default(false),
@@ -282,6 +295,7 @@ export const actionItems = pgTable(
     effort: integer("effort").notNull().default(3),
     sourceUrls: text("source_urls").array().notNull().default(sql`'{}'::text[]`),
     status: itemStatus("status").notNull().default("SUGGESTED"),
+    dossier: jsonb("dossier").$type<DossierPayload | null>(),
     outcomeNote: text("outcome_note"),
     completedAt: ts("completed_at"),
     planId: text("plan_id").references(() => plans.id),

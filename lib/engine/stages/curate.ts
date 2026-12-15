@@ -136,6 +136,38 @@ export const curateStage: StageFn = async (ctx) => {
     }
   }
 
+  if (ctx.run.mode === "DIVE" && cursor.researchItemId) {
+    const keySources = [
+      ...report.lead.sourceUrls.map((url) => ({ title: report.lead.title, url })),
+      ...report.sections.flatMap((section) =>
+        section.items.map((item) => ({ title: item.title, url: item.url, source: item.source })),
+      ),
+    ].slice(0, 12)
+    const dossier = {
+      question: ctx.run.seedQuery ?? undefined,
+      headline: report.headline,
+      background: report.lead.body.join("\n\n"),
+      currentState: report.sections
+        .flatMap((section) => section.items)
+        .slice(0, 6)
+        .map((item) => `${item.title}: ${item.summary}`)
+        .join("\n"),
+      keySources,
+      openQuestions: report.researchNext.map((entry) => entry.question),
+      whatAlexShouldDo: report.today.map((entry) => `${entry.title} — ${entry.detail}`),
+      generatedAt: new Date().toISOString(),
+    }
+    await db
+      .update(actionItems)
+      .set({ dossier })
+      .where(eq(actionItems.id, cursor.researchItemId))
+    await ctx.emit({
+      kind: "STAGE_DONE",
+      level: "SUCCESS",
+      message: `dossier stored on research-queue item · ${keySources.length} key sources`,
+    })
+  }
+
   await ctx.emit({
     kind: "STAGE_DONE",
     level: "SUCCESS",
