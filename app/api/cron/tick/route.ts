@@ -1,4 +1,4 @@
-import { NextRequest } from "next/server"
+import { NextRequest, after } from "next/server"
 import { runTick } from "@/lib/engine/scheduler"
 import { hasBearerSecret, unauthorized } from "@/lib/auth"
 
@@ -7,15 +7,21 @@ export const maxDuration = 300
 
 async function handle(request: NextRequest) {
   if (!hasBearerSecret(request)) return unauthorized()
-  try {
-    const result = await runTick(240_000)
-    return Response.json(result, { headers: { "Cache-Control": "no-store" } })
-  } catch (error) {
-    return Response.json(
-      { ok: false, error: error instanceof Error ? error.message : "tick failed" },
-      { status: 500, headers: { "Cache-Control": "no-store" } },
-    )
-  }
+
+  // External tickers time out while a run takes several minutes to advance.
+  // Acknowledge immediately, then finish the tick within maxDuration via after().
+  after(async () => {
+    try {
+      await runTick(240_000)
+    } catch (error) {
+      console.error("cron tick failed", error)
+    }
+  })
+
+  return Response.json(
+    { ok: true, accepted: true },
+    { headers: { "Cache-Control": "no-store" } },
+  )
 }
 
 export async function GET(request: NextRequest) {

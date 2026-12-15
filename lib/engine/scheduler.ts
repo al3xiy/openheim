@@ -139,12 +139,14 @@ export async function runTick(budgetMs = 240_000): Promise<TickResult> {
   return { ok: true, actions }
 }
 
-/** Vercel safety net: only acts if the daily report was not sent today. */
+/** Vercel safety net: runs the normal tick, then falls back only after a configured send time has passed. */
 export async function runCatchup(): Promise<TickResult> {
   const db = getDb()
   const settings = await getSettings()
-  const today = localDateString(new Date(), settings.timezone)
-  const actions: string[] = []
+  const now = new Date()
+  const today = localDateString(now, settings.timezone)
+  const tick = await runTick(240_000)
+  const actions = [...tick.actions]
 
   const sentToday = await db
     .select({ id: reports.id })
@@ -152,11 +154,15 @@ export async function runCatchup(): Promise<TickResult> {
     .where(and(eq(reports.localDate, today), eq(reports.emailStatus, "SENT")))
     .limit(1)
 
-  if (settings.active && sentToday.length === 0) {
+  const deliveryDue = [...new Set(settings.deliveryTimes)].some(
+    (time) => zonedInstant(today, time, settings.timezone).getTime() <= now.getTime(),
+  )
+
+  if (settings.active && sentToday.length === 0 && deliveryDue) {
     const active = await db
       .select({ id: runs.id })
       .from(runs)
-      .where(inArray(runs.status, ["QUEUED", "RUNNING", "READY"]))
+      .where(inArray(runs.status, ["QUEUED", "RUNNING", "READY", "SENDING"]))
       .limit(1)
     if (active.length === 0) {
       await db.insert(runs).values({
@@ -169,11 +175,10 @@ export async function runCatchup(): Promise<TickResult> {
         stats: { queries: 0, sitesFound: 0, failures: 0, empties: 0, llmCalls: 0, tokens: 0 },
       })
       actions.push("catch-up run created")
+      const advanced = await runTick(240_000)
+      actions.push(...advanced.actions)
     }
   }
-
-  const tick = await runTick(240_000)
-  actions.push(...tick.actions)
 
   try {
     await db.delete(runEvents).where(lt(runEvents.at, new Date(Date.now() - 30 * 86_400_000)))

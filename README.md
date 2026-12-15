@@ -82,9 +82,10 @@ Vercel Hobby cron runs once a day, so custom delivery times use **cron-job.org**
    - **Method:** `GET`
    - **Header:** `Authorization: Bearer <CRON_SECRET>`
    - Enable failure notifications and response history for visibility.
-3. Run **Test run** in cron-job.org. It should return HTTP `200` with `{"ok":true,"actions":[...]}`.
+3. Run **Test run** in cron-job.org. It should return HTTP `200` with `{"ok":true,"accepted":true}` immediately; the tick finishes in the background within the route's `maxDuration`.
    - `401` means the Bearer token does not match `CRON_SECRET` in Vercel.
    - `404` means `NEXT_PUBLIC_APP_URL` / the job URL is wrong or the deployment is not live.
+   - `307` usually means the job URL is missing `/api/cron/tick` and hit the app root instead.
 4. Optional local smoke test:
 
    ```bash
