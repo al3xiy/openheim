@@ -7,11 +7,14 @@ type FindingsInput = {
   topic: string
   summary: string
   whyItMatters: string
+  kenyaAngle?: string | null
+  globalOverlap?: string | null
   sentiment: number
   hype: number
   importance: number
   kind: ReportJSON["sections"][number]["items"][number]["kind"]
   publishedAt?: string | null
+  windowLabel?: "today" | "past_48h"
 }[]
 
 const SECTION_ORDER: { key: ReportJSON["sections"][number]["key"]; title: string; match: RegExp }[] = [
@@ -26,6 +29,14 @@ const SECTION_ORDER: { key: ReportJSON["sections"][number]["key"]; title: string
   { key: "global", title: "Global overlap", match: /global|europe|asia|america|market/i },
 ]
 
+function sectionFor(finding: FindingsInput[number]): ReportJSON["sections"][number]["key"] {
+  const haystack = `${finding.topic} ${finding.title}`
+  for (const section of SECTION_ORDER) {
+    if (section.match.test(haystack)) return section.key
+  }
+  return "global"
+}
+
 export function fallbackReport(input: {
   findings: FindingsInput
   localDate: string
@@ -33,13 +44,23 @@ export function fallbackReport(input: {
 }): ReportJSON {
   const findings = input.findings
   const lead = findings[0]
-  const top = findings.slice(0, 12)
+  const top = findings.slice(0, 20)
+  const buckets = new Map<ReportJSON["sections"][number]["key"], FindingsInput>()
+  for (const finding of top) {
+    if (lead && finding.url === lead.url) continue
+    const key = sectionFor(finding)
+    const list = buckets.get(key) ?? []
+    list.push(finding)
+    buckets.set(key, list)
+  }
   const sections: ReportJSON["sections"] = []
   for (const section of SECTION_ORDER) {
-    const items = top
-      .filter((finding) => section.match.test(`${finding.topic} ${finding.title}`))
-      .slice(0, 3)
-      .map((finding) => ({
+    const list = buckets.get(section.key) ?? []
+    if (!list.length) continue
+    sections.push({
+      key: section.key,
+      title: section.title,
+      items: list.map((finding) => ({
         title: finding.title,
         summary: finding.summary,
         whyItMatters: finding.whyItMatters,
@@ -50,8 +71,11 @@ export function fallbackReport(input: {
         source: finding.source,
         url: finding.url,
         publishedAt: finding.publishedAt ?? undefined,
-      }))
-    if (items.length) sections.push({ key: section.key, title: section.title, items })
+        windowLabel: finding.windowLabel,
+        kenyaAngle: finding.kenyaAngle ?? undefined,
+        globalOverlap: finding.globalOverlap ?? undefined,
+      })),
+    })
   }
 
   const topicScores = new Map<string, { total: number; count: number }>()
@@ -68,13 +92,13 @@ export function fallbackReport(input: {
     lead: {
       title: lead?.title ?? "No lead story",
       dek: lead?.whyItMatters ?? "No findings cleared the bar today.",
-      body: [lead?.summary ?? "", lead?.whyItMatters ?? ""],
+      body: [lead?.summary ?? "", lead?.whyItMatters ?? "", lead?.kenyaAngle ?? ""].filter(Boolean),
       sourceUrls: lead ? [lead.url] : [],
       sentiment: lead?.sentiment ?? 0,
     },
     sections,
     keyTakeaways: top
-      .slice(0, 3)
+      .slice(0, 5)
       .map((finding) => finding.whyItMatters)
       .filter(Boolean),
     sentimentBoard: [...topicScores.entries()].slice(0, 7).map(([topic, entry]) => ({

@@ -1,11 +1,17 @@
 import { getDb } from "@/db"
 import { findings as findingsTable } from "@/db/schema"
 import { haveGroq } from "@/lib/llm/available"
-import { getCoveredContent, isFresh } from "@/lib/report/freshness"
 import { chatJSON } from "@/lib/llm/groq"
 import { analystUser, editorSystem } from "@/lib/llm/prompts"
 import { analystOutputSchema } from "@/lib/llm/schemas"
-import { ANALYST_BATCH_SIZE, ANALYZE_LIMIT, MAX_LLM_CALLS_PER_RUN } from "../constants"
+import {
+  ANALYST_BATCH_SIZE,
+  ANALYZE_LIMIT,
+  DEEP_READ_EXCERPT_CHARS,
+  DEEP_READ_TOP,
+  MAX_LLM_CALLS_PER_RUN,
+  MAX_LLM_TOKENS_PER_RUN,
+} from "../constants"
 import { bumpFunnel, createFunnel, discardFunnel } from "../funnel"
 import type { RunCursor } from "../types"
 import { isRunCancelled } from "../cancelled"
@@ -23,14 +29,19 @@ export type AnalystPayload = {
 export function buildAnalystPayload(
   batch: { title: string; source: string; excerpt?: string | null; topic?: string }[],
   batchStart: number,
+  excerptChars = 700,
 ): AnalystPayload[] {
-  return batch.map((candidate, offset) => ({
-    index: batchStart + offset,
-    title: candidate.title,
-    source: candidate.source,
-    excerpt: candidate.excerpt ?? "",
-    topic: candidate.topic ?? "General",
-  }))
+  return batch.map((candidate, offset) => {
+    const index = batchStart + offset
+    const limit = index < DEEP_READ_TOP ? Math.max(excerptChars, DEEP_READ_EXCERPT_CHARS) : excerptChars
+    return {
+      index,
+      title: candidate.title,
+      source: candidate.source,
+      excerpt: (candidate.excerpt ?? "").slice(0, limit),
+      topic: candidate.topic ?? "General",
+    }
+  })
 }
 
 /**
@@ -56,13 +67,7 @@ export function resolveFindingPosition(
 export const analyzeStage: StageFn = async (ctx) => {
   const cursor: RunCursor = ctx.cursor
   cursor.funnel ??= createFunnel()
-  let freshShortlist = cursor.shortlist ?? []
-  try {
-    const covered = await getCoveredContent(cursor.reportId)
-    freshShortlist = freshShortlist.filter((candidate) => isFresh(candidate, covered))
-  } catch {
-    // Freshness is best-effort; continue with the shortlist.
-  }
+  const freshShortlist = cursor.shortlist ?? []
   const shortlist = freshShortlist.slice(0, ANALYZE_LIMIT)
   if (freshShortlist.length > shortlist.length) {
     discardFunnel(cursor.funnel, "quota_skipped", freshShortlist.length - shortlist.length)
@@ -92,7 +97,10 @@ export const analyzeStage: StageFn = async (ctx) => {
       await ctx.persist(cursor)
       return true
     }
-    if ((cursor.llmCalls ?? 0) >= MAX_LLM_CALLS_PER_RUN) {
+    if (
+      (cursor.llmCalls ?? 0) >= MAX_LLM_CALLS_PER_RUN ||
+      ctx.metrics.tokens >= MAX_LLM_TOKENS_PER_RUN
+    ) {
       const remaining = shortlist.length - index
       if (remaining > 0) {
         discards.quota_skipped = (discards.quota_skipped ?? 0) + remaining
@@ -166,8 +174,10 @@ export const analyzeStage: StageFn = async (ctx) => {
           articleId,
           topic: finding.topic.slice(0, 120),
           entities: finding.entities.slice(0, 12),
-          summary: finding.summary.slice(0, 420),
-          whyItMatters: finding.whyItMatters.slice(0, 320),
+          summary: finding.summary.slice(0, 700),
+          whyItMatters: finding.whyItMatters.slice(0, 500),
+          kenyaAngle: finding.kenyaAngle?.slice(0, 400) ?? null,
+          globalOverlap: finding.globalOverlap?.slice(0, 400) ?? null,
           sentiment: finding.sentiment,
           hype: finding.hype,
           importance: finding.importance,
@@ -187,6 +197,8 @@ export const analyzeStage: StageFn = async (ctx) => {
             title: candidate.title,
             summary: finding.summary,
             whyItMatters: finding.whyItMatters,
+            kenyaAngle: finding.kenyaAngle,
+            globalOverlap: finding.globalOverlap,
             sentiment: finding.sentiment,
             hype: finding.hype,
             importance: finding.importance,
@@ -222,11 +234,11 @@ export const analyzeStage: StageFn = async (ctx) => {
       })
       cursor.failure = "no findings"
     } else {
-      cursor.thin = (cursor.findings ?? 0) < 8
+      cursor.thin = (cursor.findings ?? 0) < 18
       await ctx.emit({
         kind: "STAGE_DONE",
         level: "SUCCESS",
-        message: `analysis done · ${cursor.findings} findings${cursor.thin ? " · thin edition" : ""}`,
+        message: `analysis done · ${cursor.findings} findings${cursor.thin ? " · below target" : ""}`,
       })
     }
     await ctx.persist(cursor)

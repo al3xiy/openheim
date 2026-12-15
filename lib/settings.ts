@@ -16,7 +16,7 @@ export function fallbackSettings(): Settings {
     senderLabel: "Openheim",
     profileContext: DEFAULT_PROFILE,
     modelChain: DEFAULT_MODEL_CHAIN,
-    dailySearchBudget: 20,
+    dailySearchBudget: 60,
     maxArticlesPerReport: 30,
     maxTestRunsPerDay: 10,
     passcodeHash: null,

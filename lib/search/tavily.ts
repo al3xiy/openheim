@@ -6,6 +6,7 @@ type TavilyResponse = {
     title?: string
     url?: string
     content?: string
+    raw_content?: string | null
     published_date?: string
   }[]
 }
@@ -21,10 +22,11 @@ export async function tavilySearch(request: SearchRequest): Promise<SearchResult
       api_key: env.TAVILY_API_KEY,
       query: request.query,
       topic: "news",
-      search_depth: "basic",
+      search_depth: request.deep ? "advanced" : "basic",
       days: request.freshness === "week" ? 7 : 2,
-      max_results: 8,
+      max_results: request.deep ? 10 : 8,
       include_answer: false,
+      include_raw_content: true,
       include_domains: request.sites,
     }),
     signal: AbortSignal.timeout(20_000),
@@ -34,13 +36,20 @@ export async function tavilySearch(request: SearchRequest): Promise<SearchResult
   }
   const data = (await response.json()) as TavilyResponse
   return (data.results ?? [])
-    .filter((item): item is { url: string; title?: string; content?: string; published_date?: string } =>
-      Boolean(item.url),
+    .filter(
+      (item): item is {
+        url: string
+        title?: string
+        content?: string
+        raw_content?: string | null
+        published_date?: string
+      } => Boolean(item.url),
     )
     .map((item) => ({
       title: item.title || item.url,
       url: item.url,
       snippet: item.content || "",
+      rawContent: item.raw_content ?? undefined,
       publishedAt: item.published_date ?? null,
       provider: "tavily",
       source: "tavily",

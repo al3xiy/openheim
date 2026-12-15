@@ -45,6 +45,10 @@ export type RunCursor = {
   stage: StageName
   stagesDone: StageName[]
   funnel?: FunnelReport
+  windowHours?: number
+  filterApplied?: boolean
+  allSites?: Candidate[]
+  filteredSites?: Candidate[]
   seedQueries?: string[]
   plan?: {
     queries: PlannedQuery[]

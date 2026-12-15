@@ -7,6 +7,8 @@ export type SearchResult = {
   publishedAt?: string | null
   provider: string
   source: string
+  rawContent?: string
+  highlights?: string[]
 }
 
 export type SearchRequest = {
@@ -14,6 +16,7 @@ export type SearchRequest = {
   freshness?: SearchFreshness
   sites?: string[]
   prefer?: "serper" | "tavily" | "exa"
+  deep?: boolean
 }
 
 export type SearchProviderName = "serper" | "tavily" | "exa"

@@ -70,7 +70,6 @@ export function ReportEmail({
   pdfUrl: string
   logoUrl: string
 }) {
-  const topStories = report.sections.flatMap((section) => section.items).slice(0, 4)
   return (
     <Html lang="en">
       <Head>
@@ -145,44 +144,6 @@ export function ReportEmail({
             </Text>
           ) : null}
 
-          {topStories.length ? (
-            <Section style={{ borderTop: `1px solid ${ink}`, paddingTop: 18, marginTop: 8 }}>
-              <Text style={labelStyle(blue)}>Top stories</Text>
-              <Row>
-                {topStories.slice(0, 2).map((item) => (
-                  <Column key={item.url} style={{ width: "50%", paddingRight: 12, verticalAlign: "top" }}>
-                    <Text style={{ fontFamily: serif, fontSize: 16, lineHeight: 1.3, color: headline, margin: "0 0 6px" }}>{item.title}</Text>
-                    <Text style={{ fontFamily: sans, fontSize: 13, lineHeight: 1.5, color: body, margin: "0 0 4px" }}>
-                      {item.summary}
-                    </Text>
-                    <Text style={{ fontFamily: serif, fontSize: 13, fontStyle: "italic", color: muted, margin: "0 0 4px" }}>
-                      {item.whyItMatters}
-                    </Text>
-                    <Link href={item.url} style={{ fontFamily: sans, fontSize: 12, color: blue, textDecoration: "underline" }}>
-                      {item.source} →
-                    </Link>
-                  </Column>
-                ))}
-              </Row>
-              <Row style={{ marginTop: 14 }}>
-                {topStories.slice(2, 4).map((item) => (
-                  <Column key={item.url} style={{ width: "50%", paddingRight: 12, verticalAlign: "top" }}>
-                    <Text style={{ fontFamily: serif, fontSize: 16, lineHeight: 1.3, color: headline, margin: "0 0 6px" }}>{item.title}</Text>
-                    <Text style={{ fontFamily: sans, fontSize: 13, lineHeight: 1.5, color: body, margin: "0 0 4px" }}>
-                      {item.summary}
-                    </Text>
-                    <Text style={{ fontFamily: serif, fontSize: 13, fontStyle: "italic", color: muted, margin: "0 0 4px" }}>
-                      {item.whyItMatters}
-                    </Text>
-                    <Link href={item.url} style={{ fontFamily: sans, fontSize: 12, color: blue, textDecoration: "underline" }}>
-                      {item.source} →
-                    </Link>
-                  </Column>
-                ))}
-              </Row>
-            </Section>
-          ) : null}
-
           {report.sections.map((section) => (
             <Section key={section.key} style={{ borderTop: `1px solid ${hairline}`, paddingTop: 18, marginTop: 20 }}>
               <Text style={labelStyle(blue)}>{section.title}</Text>
@@ -200,7 +161,8 @@ export function ReportEmail({
                     {item.whyItMatters}
                   </Text>
                   <Link href={item.url} style={{ fontFamily: sans, fontSize: 11, color: blue, textDecoration: "underline" }}>
-                    {item.source} →
+                    {item.source}
+                    {item.windowLabel ? ` · ${item.windowLabel === "today" ? "today" : "past 48h"}` : ""} →
                   </Link>
                 </div>
               ))}

@@ -7,6 +7,8 @@ export const analystFindingSchema = z.object({
   entities: z.array(z.string()).default([]),
   summary: z.string(),
   whyItMatters: z.string(),
+  kenyaAngle: z.string().optional(),
+  globalOverlap: z.string().optional(),
   sentiment: z.number().min(-1).max(1),
   hype: z.number().min(0).max(1),
   importance: z.number().int().min(1).max(5),

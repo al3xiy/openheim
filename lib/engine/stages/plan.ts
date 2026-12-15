@@ -15,7 +15,7 @@ export const planStage: StageFn = async (ctx) => {
     queries.push({ q: seed, topic: "Focused research" })
   }
 
-  const topicQueryCap = Math.max(4, Math.min(ctx.settings.dailySearchBudget, 14))
+  const topicQueryCap = Math.max(12, Math.min(ctx.settings.dailySearchBudget, 30))
   for (const topic of ctx.topics) {
     for (const query of topic.queries.slice(0, 2)) {
       queries.push({ q: query, topic: topic.name })

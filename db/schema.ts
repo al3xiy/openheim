@@ -83,7 +83,7 @@ export const settings = pgTable("settings", {
   modelChain: jsonb("model_chain")
     .$type<{ fast: string[]; smart: string[]; fallback: string[] }>()
     .notNull(),
-  dailySearchBudget: integer("daily_search_budget").notNull().default(20),
+  dailySearchBudget: integer("daily_search_budget").notNull().default(60),
   maxArticlesPerReport: integer("max_articles_per_report").notNull().default(30),
   maxTestRunsPerDay: integer("max_test_runs_per_day").notNull().default(10),
   passcodeHash: text("passcode_hash"),
@@ -216,6 +216,8 @@ export const findings = pgTable(
     entities: text("entities").array().notNull().default(sql`'{}'::text[]`),
     summary: text("summary").notNull(),
     whyItMatters: text("why_it_matters").notNull(),
+    kenyaAngle: text("kenya_angle"),
+    globalOverlap: text("global_overlap"),
     sentiment: real("sentiment").notNull(),
     hype: real("hype").notNull(),
     importance: integer("importance").notNull(),

@@ -80,6 +80,9 @@ export function ReportDocument({
                 <p className="font-serif text-sm italic text-ink-3">{item.whyItMatters}</p>
                 <p className="text-[10px] tracking-[0.1em] text-ink-3 uppercase">
                   {glyph(item.sentiment)} {item.kind.toLowerCase()} · {item.source}
+                  {item.windowLabel
+                    ? ` · ${item.windowLabel === "today" ? "today" : "past 48h"}`
+                    : ""}
                 </p>
               </article>
             ))}

@@ -92,7 +92,7 @@ export function normalizeReportDraft(raw: unknown): ReportJSON | null {
 
   const leadUrlList = urls(leadRecord.sourceUrls ?? leadRecord.urls ?? leadRecord.url)
   const bodyRaw = arr(leadRecord.body ?? leadRecord.paragraphs)
-  const body = bodyRaw.map((entry) => str(entry)).filter(Boolean).slice(0, 2)
+  const body = bodyRaw.map((entry) => str(entry)).filter(Boolean).slice(0, 3)
   if (body.length === 0) body.push(str(leadRecord.dek ?? record.deck ?? headline))
 
   const sections: ReportJSON["sections"] = []
@@ -122,6 +122,10 @@ export function normalizeReportDraft(raw: unknown): ReportJSON | null {
         source: str(itemRecord.source ?? itemRecord.domain) || domain(itemUrl),
         url: itemUrl,
         publishedAt: str(itemRecord.publishedAt ?? itemRecord.published_at) || undefined,
+        windowLabel: (() => {
+          const label = str(itemRecord.windowLabel ?? itemRecord.window_label).toLowerCase()
+          return label === "today" || label === "past_48h" ? label : undefined
+        })(),
         kenyaAngle: str(itemRecord.kenyaAngle ?? itemRecord.kenya_angle) || undefined,
         globalOverlap: str(itemRecord.globalOverlap ?? itemRecord.global_overlap) || undefined,
       })

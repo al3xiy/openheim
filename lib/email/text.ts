@@ -27,19 +27,6 @@ export function reportToText(input: {
   if (report.lead.sourceUrls.length) out.push(`Sources: ${report.lead.sourceUrls.join(" ")}`)
   out.push("")
 
-  const topStories = report.sections.flatMap((section) => section.items).slice(0, 4)
-  if (topStories.length) {
-    out.push("TOP STORIES")
-    out.push(line())
-    for (const item of topStories) {
-      out.push(`■ ${item.title}`)
-      out.push(item.summary)
-      if (item.whyItMatters) out.push(`Why it matters: ${item.whyItMatters}`)
-      out.push(item.url)
-      out.push("")
-    }
-  }
-
   for (const section of report.sections) {
     out.push(section.title.toUpperCase())
     out.push(line())

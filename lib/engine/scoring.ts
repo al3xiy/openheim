@@ -99,6 +99,65 @@ export function scoreAndRank(
   return limited.map((entry) => entry.candidate)
 }
 
+export type TopicQuota = { name: string; weight: number }
+
+export function scoreAndRankWithQuotas(
+  candidates: Candidate[],
+  options: {
+    topicWeights?: Record<string, number>
+    keywords?: string[]
+    now?: Date
+    limit?: number
+    topics?: TopicQuota[]
+    minPerTopic?: number
+  } = {},
+): { shortlist: Candidate[]; quotaMisses: { topic: string; have: number }[] } {
+  const topicWeights = options.topicWeights ?? {}
+  const now = options.now ?? new Date()
+  const rankedAll = scoreAndRank(candidates, {
+    topicWeights,
+    keywords: options.keywords,
+    now,
+  })
+  const rankedUrls = new Set(rankedAll.map((candidate) => candidate.url))
+  const minPerTopic = options.minPerTopic ?? 4
+  const limit = options.limit ?? rankedAll.length
+  const selected: Candidate[] = []
+  const selectedUrls = new Set<string>()
+  const quotaMisses: { topic: string; have: number }[] = []
+
+  for (const topic of options.topics ?? []) {
+    if (topic.weight < 3) continue
+    const group = rankedAll.filter(
+      (candidate) => candidate.topic === topic.name && rankedUrls.has(candidate.url),
+    )
+    if (group.length < minPerTopic) {
+      quotaMisses.push({ topic: topic.name, have: group.length })
+    }
+    for (const candidate of group.slice(0, minPerTopic)) {
+      if (selectedUrls.has(candidate.url)) continue
+      selected.push(candidate)
+      selectedUrls.add(candidate.url)
+    }
+  }
+
+  // Guaranteed topic picks come first, then the global ranking fills the rest.
+  selected.sort((a, b) => scoreCandidate(b, { now }) - scoreCandidate(a, { now }))
+  const bounded: Candidate[] = []
+  for (const candidate of selected) {
+    if (bounded.length >= limit) break
+    bounded.push(candidate)
+  }
+  for (const candidate of rankedAll) {
+    if (bounded.length >= limit) break
+    if (selectedUrls.has(candidate.url)) continue
+    selectedUrls.add(candidate.url)
+    bounded.push(candidate)
+  }
+  bounded.sort((a, b) => scoreCandidate(b, { now }) - scoreCandidate(a, { now }))
+  return { shortlist: bounded, quotaMisses }
+}
+
 function titleSimilarityLite(a: string, b: string): number {
   const left = new Set(a.toLowerCase().split(/\W+/).filter((t) => t.length > 3))
   const right = new Set(b.toLowerCase().split(/\W+/).filter((t) => t.length > 3))

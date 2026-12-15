@@ -9,12 +9,20 @@ import { normalizeReportDraft } from "@/lib/report/normalize"
 import { z } from "zod"
 import { fallbackReport } from "@/lib/report/fallback"
 import { quoteForDate } from "@/lib/report/quotes"
-import { getCoveredContent, isFresh } from "@/lib/report/freshness"
+import { classifyFreshness, getCoveredContent } from "@/lib/report/freshness"
+import { validateReportUrls } from "@/lib/report/validate"
+import { normalizeUrl } from "@/lib/extract/normalize"
 import { getProgressSnapshot } from "@/lib/progress-data"
 import { toReportProgress } from "@/lib/progress"
 import { localDateString } from "@/lib/time"
-import { MAX_LLM_CALLS_PER_RUN, THIN_REPORT_THRESHOLD } from "../constants"
-import { bumpFunnel, createFunnel } from "../funnel"
+import {
+  MAX_LLM_CALLS_PER_RUN,
+  MAX_LLM_TOKENS_PER_RUN,
+  MAX_WINDOW_HOURS,
+  REPORT_MAX_ITEMS,
+  THIN_REPORT_THRESHOLD,
+} from "../constants"
+import { bumpFunnel, createFunnel, discardFunnel } from "../funnel"
 import type { RunCursor } from "../types"
 import type { StageFn } from "./context"
 
@@ -22,15 +30,25 @@ type FindingRow = {
   topic: string
   summary: string
   whyItMatters: string
+  kenyaAngle: string | null
+  globalOverlap: string | null
   sentiment: number
   hype: number
   importance: number
+  confidence: number
   kind: string
   title: string
   url: string
   source: string
+  excerpt: string
   publishedAt: Date | null
   index: number
+}
+
+function windowLabelFor(publishedAt: Date | null, now = new Date()): "today" | "past_48h" {
+  if (!publishedAt) return "past_48h"
+  const hours = Math.max(0, (now.getTime() - publishedAt.getTime()) / 3_600_000)
+  return hours <= 24 ? "today" : "past_48h"
 }
 
 async function loadFindings(runId: string): Promise<FindingRow[]> {
@@ -40,13 +58,17 @@ async function loadFindings(runId: string): Promise<FindingRow[]> {
       topic: findingsTable.topic,
       summary: findingsTable.summary,
       whyItMatters: findingsTable.whyItMatters,
+      kenyaAngle: findingsTable.kenyaAngle,
+      globalOverlap: findingsTable.globalOverlap,
       sentiment: findingsTable.sentiment,
       hype: findingsTable.hype,
       importance: findingsTable.importance,
+      confidence: findingsTable.confidence,
       kind: findingsTable.kind,
       title: articles.title,
       url: articles.url,
       source: articles.source,
+      excerpt: articles.excerpt,
       publishedAt: articles.publishedAt,
     })
     .from(findingsTable)
@@ -71,7 +93,7 @@ function trimReport(report: ReportJSON, maxItems: number): ReportJSON {
     sections: trimmed,
     lead: {
       ...report.lead,
-      body: report.lead.body.slice(0, 2),
+      body: report.lead.body.slice(0, 3),
       sourceUrls: report.lead.sourceUrls.slice(0, 5),
     },
     today: report.today.slice(0, 5),
@@ -85,16 +107,29 @@ function trimReport(report: ReportJSON, maxItems: number): ReportJSON {
 export const synthesizeStage: StageFn = async (ctx) => {
   const db = getDb()
   const cursor: RunCursor = ctx.cursor
+  cursor.funnel ??= createFunnel()
   const loaded = await loadFindings(ctx.run.id)
   let findings = loaded
   try {
-    const covered = await getCoveredContent(cursor.reportId ?? ctx.run.reportId)
-    findings = loaded.filter((finding) => isFresh(finding, covered))
-    if (loaded.length - findings.length > 0) {
+    const covered = await getCoveredContent(cursor.reportId ?? ctx.run.reportId, ctx.run.id)
+    const kept: FindingRow[] = []
+    const staleReasons: Record<string, number> = {}
+    for (const finding of loaded) {
+      const verdict = classifyFreshness(finding, covered, { maxAgeHours: MAX_WINDOW_HOURS })
+      if (verdict.fresh) kept.push(finding)
+      else {
+        staleReasons[verdict.reason] = (staleReasons[verdict.reason] ?? 0) + 1
+        discardFunnel(cursor.funnel, verdict.reason)
+      }
+    }
+    findings = kept
+    const totalStale = loaded.length - findings.length
+    if (totalStale > 0) {
       await ctx.emit({
-        kind: "DEDUPED",
+        kind: "DISCARDED",
         level: "INFO",
-        message: `${loaded.length - findings.length} findings skipped · already covered in a previous edition`,
+        message: `findings discarded before writing · ${Object.entries(staleReasons).map(([reason, count]) => `${reason} ${count}`).join(" · ")}`,
+        meta: { stage: "SYNTHESIZE", reasons: staleReasons },
       })
     }
   } catch {
@@ -102,7 +137,8 @@ export const synthesizeStage: StageFn = async (ctx) => {
   }
   const localDate = localDateString(new Date(), ctx.settings.timezone)
   cursor.findings = findings.length
-  cursor.thin = findings.length < THIN_REPORT_THRESHOLD
+  cursor.thin =
+    findings.length < THIN_REPORT_THRESHOLD || (cursor.windowHours ?? MAX_WINDOW_HOURS) >= MAX_WINDOW_HOURS
 
   const history = await db
     .select({ headline: reports.headline })
@@ -115,8 +151,17 @@ export const synthesizeStage: StageFn = async (ctx) => {
     .where(eq(actionItems.status, "SUGGESTED"))
     .limit(12)
 
+  const coverageNotes = [...(cursor.coverage ?? [])]
+  if (findings.length < THIN_REPORT_THRESHOLD) {
+    coverageNotes.push(`only ${findings.length} findings cleared the 48h bar (target >= ${THIN_REPORT_THRESHOLD}).`)
+  }
+
   let report: ReportJSON | null = null
-  if (haveGroq() && (cursor.llmCalls ?? 0) < MAX_LLM_CALLS_PER_RUN) {
+  if (
+    haveGroq() &&
+    (cursor.llmCalls ?? 0) < MAX_LLM_CALLS_PER_RUN &&
+    ctx.metrics.tokens < MAX_LLM_TOKENS_PER_RUN
+  ) {
     const result = await chatJSON({
       role: "smart",
       chain: ctx.settings.modelChain,
@@ -129,21 +174,25 @@ export const synthesizeStage: StageFn = async (ctx) => {
           url: finding.url,
           summary: finding.summary,
           whyItMatters: finding.whyItMatters,
+          kenyaAngle: finding.kenyaAngle,
+          globalOverlap: finding.globalOverlap,
           sentiment: finding.sentiment,
           hype: finding.hype,
           importance: finding.importance,
           kind: finding.kind,
           topic: finding.topic,
+          excerpt: finding.excerpt,
+          windowLabel: windowLabelFor(finding.publishedAt),
         })),
         historyHeadlines: history.map((row) => row.headline),
         openActions: openActions.map((row) => row.title),
         profile: ctx.settings.profileContext,
         localDate,
         thin: Boolean(cursor.thin),
-        coverageNote: cursor.coverage?.join(" "),
+        coverageNote: coverageNotes.join(" ") || undefined,
       }),
       schema: z.looseObject({}),
-      maxTokens: 5500,
+      maxTokens: 6500,
       temperature: 0.2,
       onEvent: async (event) => {
         if (event.kind === "LLM_CALL") cursor.llmCalls = (cursor.llmCalls ?? 0) + 1
@@ -169,18 +218,21 @@ export const synthesizeStage: StageFn = async (ctx) => {
         topic: finding.topic,
         summary: finding.summary,
         whyItMatters: finding.whyItMatters,
+        kenyaAngle: finding.kenyaAngle,
+        globalOverlap: finding.globalOverlap,
         sentiment: finding.sentiment,
         hype: finding.hype,
         importance: finding.importance,
         kind: finding.kind as ReportJSON["sections"][number]["items"][number]["kind"],
         publishedAt: finding.publishedAt?.toISOString() ?? null,
+        windowLabel: windowLabelFor(finding.publishedAt),
       })),
       localDate,
-      coverage: cursor.coverage,
+      coverage: coverageNotes,
     })
   }
 
-  const trimmed = trimReport(report, 12 + 1)
+  const trimmed = trimReport(report, REPORT_MAX_ITEMS)
   const keyTakeaways =
     trimmed.keyTakeaways.length > 0
       ? trimmed.keyTakeaways.slice(0, 5)
@@ -197,13 +249,52 @@ export const synthesizeStage: StageFn = async (ctx) => {
     // Progress is a bonus; never fail an edition because the desk data is unavailable.
   }
 
-  const finalReport: ReportJSON = {
+  const drafted: ReportJSON = {
     ...trimmed,
     keyTakeaways,
     quote: quoteForDate(localDate),
     progress,
+    coverageNote:
+      trimmed.coverageNote ||
+      (coverageNotes.length ? `Coverage note: ${coverageNotes.join(" ")}` : undefined),
   }
-  cursor.funnel ??= createFunnel()
+
+  const validUrls = new Set(findings.map((finding) => normalizeUrl(finding.url)))
+  const validated = validateReportUrls(drafted, validUrls)
+  if (validated.removedInvalidUrls > 0) {
+    discardFunnel(cursor.funnel, "invalid_url", validated.removedInvalidUrls)
+    await ctx.emit({
+      kind: "VALIDATION_REPAIR",
+      level: "WARN",
+      message: `stripped ${validated.removedInvalidUrls} report URL(s) not backed by stored articles`,
+      meta: { removedInvalidUrls: validated.removedInvalidUrls },
+    })
+  }
+  if (validated.removedLeadDuplicates + validated.removedDuplicates > 0) {
+    await ctx.emit({
+      kind: "DISCARDED",
+      level: "INFO",
+      message: `removed ${validated.removedLeadDuplicates} lead duplicate(s) and ${validated.removedDuplicates} repeated story/stories from sections`,
+      meta: {
+        stage: "SYNTHESIZE",
+        reasons: {
+          duplicate_lead: validated.removedLeadDuplicates,
+          duplicate_story: validated.removedDuplicates,
+        },
+      },
+    })
+  }
+  const finalReport = validated.report
+  finalReport.sections = finalReport.sections.map((section) => ({
+    ...section,
+    items: section.items.map((item) => ({
+      ...item,
+      windowLabel:
+        item.windowLabel ??
+        windowLabelFor(item.publishedAt ? new Date(item.publishedAt) : null),
+    })),
+  }))
+
   for (const section of finalReport.sections) {
     for (const item of section.items) {
       bumpFunnel(cursor.funnel, "items", {
@@ -226,10 +317,11 @@ export const synthesizeStage: StageFn = async (ctx) => {
   await db.update(runs).set({ reportId: inserted.id }).where(eq(runs.id, ctx.run.id))
   cursor.reportId = inserted.id
   cursor.reportDraft = { number: inserted.number, localDate }
+  const itemCount = finalReport.sections.reduce((sum, section) => sum + section.items.length, 0)
   await ctx.emit({
     kind: "STAGE_DONE",
     level: "SUCCESS",
-    message: `edition written · issue ${inserted.number}${cursor.thin ? " · thin report" : ""}`,
+    message: `edition written · issue ${inserted.number} · ${itemCount} items across ${finalReport.sections.length} sections${cursor.thin ? " · below target" : ""}`,
   })
   await ctx.persist(cursor)
   return true

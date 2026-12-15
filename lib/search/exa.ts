@@ -24,8 +24,8 @@ export async function exaSearch(request: SearchRequest): Promise<SearchResult[]>
       type: "auto",
       category: request.freshness === "day" ? "news" : undefined,
       contents: {
-        text: { maxCharacters: 700 },
-        highlights: { numSentences: 2 },
+        text: { maxCharacters: 1500 },
+        highlights: { numSentences: 3, highlightsPerUrl: 2 },
       },
     }),
     signal: AbortSignal.timeout(20_000),
@@ -41,7 +41,8 @@ export async function exaSearch(request: SearchRequest): Promise<SearchResult[]>
     .map((item) => ({
       title: item.title || item.url,
       url: item.url,
-      snippet: item.text || item.highlights?.[0] || "",
+      snippet: item.text || item.highlights?.join(" ") || "",
+      highlights: item.highlights?.slice(0, 3),
       publishedAt: item.publishedDate ?? null,
       provider: "exa",
       source: "exa",

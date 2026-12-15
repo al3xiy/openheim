@@ -35,6 +35,7 @@ export const reportItemSchema = z.object({
   source: z.string(),
   url: z.string(),
   publishedAt: z.string().optional(),
+  windowLabel: z.enum(["today", "past_48h"]).optional(),
   kenyaAngle: z.string().optional(),
   globalOverlap: z.string().optional(),
 })

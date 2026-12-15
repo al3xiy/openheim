@@ -48,7 +48,7 @@ export async function collectArxiv(ctx: SourceContext, feedId: string | null): P
         via: "keyless",
       })
     }
-    return feedSuccess(ctx, name, feedId, candidates.slice(0, 10))
+    return feedSuccess(ctx, name, feedId, candidates.slice(0, 20))
   } catch (error) {
     return feedFailure(ctx, name, feedId, error)
   }

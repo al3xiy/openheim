@@ -1,5 +1,5 @@
 import "dotenv/config"
-import { eq } from "drizzle-orm"
+import { eq, inArray } from "drizzle-orm"
 import { getDb } from "./index"
 import { goals, settings, skills, sourceFeeds, topics, watchEntities } from "./schema"
 import { env } from "../lib/env"
@@ -152,6 +152,13 @@ const feedSeeds: { name: string; kind: string; url: string | null; config?: Reco
   { name: "r/MachineLearning", kind: "REDDIT", url: "https://www.reddit.com/r/MachineLearning/.rss" },
   { name: "TechCabal", kind: "RSS", url: "https://techcabal.com/feed/" },
   { name: "Rest of World", kind: "RSS", url: "https://restofworld.org/feed/latest/" },
+  { name: "Disrupt Africa", kind: "RSS", url: "https://disrupt-africa.com/feed/" },
+  { name: "Lobsters", kind: "RSS", url: "https://lobste.rs/rss" },
+  { name: "dev.to AI", kind: "RSS", url: "https://dev.to/feed/tag/ai" },
+  { name: "Product Hunt", kind: "RSS", url: "https://www.producthunt.com/feed" },
+  { name: "OpenAI news", kind: "RSS", url: "https://openai.com/news/rss.xml" },
+  { name: "Google AI blog", kind: "RSS", url: "https://blog.google/technology/ai/rss/" },
+  { name: "Mistral", kind: "RSS", url: "https://mistral.ai/rss.xml" },
 ]
 
 const goalSeeds: {
@@ -273,7 +280,7 @@ async function seed() {
         smart: ["openai/gpt-oss-120b"],
         fallback: ["qwen/qwen3.8-27b", "openai/gpt-oss-20b"],
       },
-      dailySearchBudget: 20,
+      dailySearchBudget: 60,
       maxArticlesPerReport: 30,
       maxTestRunsPerDay: 10,
     })
@@ -330,6 +337,11 @@ async function seed() {
       .insert(sourceFeeds)
       .values({ name: f.name, kind: f.kind, url: f.url, config: f.config ?? {}, enabled: true })
   }
+  // Re-enable Reddit feeds now that a search fallback exists for blocked RSS.
+  await db
+    .update(sourceFeeds)
+    .set({ enabled: true, failStreak: 0 })
+    .where(inArray(sourceFeeds.name, ["r/LocalLLaMA", "r/MachineLearning"]))
   const existingGoals = new Set((await db.select({ title: goals.title }).from(goals)).map((row) => row.title))
   for (const g of goalSeeds) {
     if (existingGoals.has(g.title)) continue

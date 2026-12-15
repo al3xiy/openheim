@@ -1,7 +1,7 @@
-import { classifyFreshness, getCoveredContent } from "@/lib/report/freshness"
 import { bumpFunnel, createFunnel, discardFunnel } from "../funnel"
-import { scoreAndRank } from "../scoring"
-import type { Candidate, RunCursor } from "../types"
+import { scoreAndRankWithQuotas } from "../scoring"
+import { TOPIC_QUOTA_MIN } from "../constants"
+import type { RunCursor } from "../types"
 import type { StageFn } from "./context"
 
 export const scoreStage: StageFn = async (ctx) => {
@@ -17,73 +17,53 @@ export const scoreStage: StageFn = async (ctx) => {
     ...ctx.entities.flatMap((entity) => entity.aliases ?? []),
   ]
   const before = candidates.length
-  const discards: Record<string, number> = {}
-  for (const candidate of candidates) {
-    bumpFunnel(cursor.funnel, "afterFreshness", {
-      source: candidate.adapter ?? candidate.source,
-      topic: candidate.topic,
-    })
-  }
-  let fresh = candidates
-  let stale = 0
-  try {
-    const covered = await getCoveredContent(cursor.reportId)
-    const kept: Candidate[] = []
-    for (const candidate of candidates) {
-      const verdict = classifyFreshness(candidate, covered)
-      if (verdict.fresh) {
-        kept.push(candidate)
-        bumpFunnel(cursor.funnel, "afterPrevious", {
-          source: candidate.adapter ?? candidate.source,
-          topic: candidate.topic,
-        })
-      } else {
-        discards[verdict.reason] = (discards[verdict.reason] ?? 0) + 1
-        discardFunnel(cursor.funnel, verdict.reason)
-      }
-    }
-    fresh = kept
-    stale = before - fresh.length
-  } catch {
-    // Freshness is best-effort; a failed query must not stop the run.
-    for (const candidate of fresh) {
-      bumpFunnel(cursor.funnel, "afterPrevious", {
-        source: candidate.adapter ?? candidate.source,
-        topic: candidate.topic,
-      })
-    }
-  }
-  const shortlist = scoreAndRank(fresh, {
+  const shortlistLimit = Math.max(ctx.settings.maxArticlesPerReport, 44)
+  const { shortlist, quotaMisses } = scoreAndRankWithQuotas(candidates, {
     topicWeights,
     keywords,
-    limit: ctx.settings.maxArticlesPerReport,
+    limit: shortlistLimit,
+    topics: ctx.topics.map((topic) => ({ name: topic.name, weight: topic.weight })),
+    minPerTopic: TOPIC_QUOTA_MIN,
   })
   const shortlistUrls = new Set(shortlist.map((candidate) => candidate.url))
-  for (const candidate of fresh) {
+  let belowScore = 0
+  for (const candidate of candidates) {
     if (shortlistUrls.has(candidate.url)) {
       bumpFunnel(cursor.funnel, "shortlisted", {
         source: candidate.adapter ?? candidate.source,
         topic: candidate.topic,
       })
     } else {
-      discards.below_score = (discards.below_score ?? 0) + 1
+      belowScore += 1
       discardFunnel(cursor.funnel, "below_score")
     }
   }
+  if (quotaMisses.length) {
+    cursor.coverage = [
+      ...(cursor.coverage ?? []),
+      ...quotaMisses.map((miss) => `${miss.topic}: only ${miss.have}/${TOPIC_QUOTA_MIN} candidates`),
+    ]
+    await ctx.emit({
+      kind: "COVERAGE_UPDATE",
+      level: "WARN",
+      message: `topic quota gaps · ${quotaMisses.map((miss) => `${miss.topic} ${miss.have}/${TOPIC_QUOTA_MIN}`).join(" · ")}`,
+      meta: { quotaMisses },
+    })
+  }
   cursor.shortlist = shortlist
   const dropped = before - shortlist.length
-  if (Object.keys(discards).length) {
+  if (belowScore > 0) {
     await ctx.emit({
       kind: "DISCARDED",
       level: "INFO",
-      message: `discarded before shortlist · ${Object.entries(discards).map(([reason, count]) => `${reason} ${count}`).join(" · ")}`,
-      meta: { stage: "SCORE", reasons: discards },
+      message: `discarded before shortlist · below_score ${belowScore}`,
+      meta: { stage: "SCORE", reasons: { below_score: belowScore } },
     })
   }
   await ctx.emit({
     kind: "DEDUPED",
     level: "INFO",
-    message: `ranked ${before} articles · kept ${shortlist.length}${dropped > 0 ? ` · dropped ${dropped}` : ""}${stale > 0 ? ` · ${stale} already covered` : ""}`,
+    message: `ranked ${before} articles · kept ${shortlist.length}${dropped > 0 ? ` · dropped ${dropped}` : ""}`,
   })
   await ctx.emit({
     kind: "STAGE_DONE",

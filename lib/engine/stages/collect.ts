@@ -4,6 +4,7 @@ import { bumpFunnel, createFunnel, discardFunnel } from "../funnel"
 import { inferTopic } from "../topics"
 import { searchWeb } from "@/lib/search"
 import { collectFeed } from "@/lib/sources"
+import { updateFeedHealth } from "@/lib/sources/helpers"
 import type { Candidate, PlannedFeedTask, PlannedQuery, RunCursor } from "../types"
 import type { StageFn } from "./context"
 
@@ -84,7 +85,42 @@ export const collectStage: StageFn = async (ctx) => {
 
   const runTask = async (task: CollectTask): Promise<TaskOutcome> => {
     if (task.kind === "feed") {
-      const candidates = await collectFeed(task.feed, sourceCtx)
+      let candidates = await collectFeed(task.feed, sourceCtx)
+      if (task.feed.kind === "REDDIT" && candidates.length === 0) {
+        // r/LocalLLaMA RSS is often blocked; fall back to web search for the subreddit.
+        const query = `site:reddit.com/${task.feed.name} (LLM OR AI OR model OR inference)`
+        const outcome = await searchWeb(
+          { query, freshness: "day", prefer: "serper" },
+          {
+            dailyBudget: ctx.settings.dailySearchBudget,
+            emit: async (event) => {
+              await ctx.emit(event)
+            },
+          },
+        )
+        if (outcome.results.length) {
+          candidates = outcome.results.map((result) => ({
+            url: result.url,
+            title: result.title,
+            source: "reddit.com",
+            publishedAt: result.publishedAt,
+            excerpt: result.snippet,
+            rawContent: result.rawContent,
+            highlights: result.highlights,
+            via: "search" as const,
+            provider: result.provider,
+          }))
+          void updateFeedHealth(task.feed.feedId, true, `${candidates.length} search items`)
+          await ctx.emit({
+            kind: "FEED_OK",
+            level: "SUCCESS",
+            message: `${task.feed.name} · ${candidates.length} search fallback items`,
+            meta: { feed: task.feed.name, fallback: "search" },
+          })
+        } else if (outcome.skippedByQuota) {
+          discardFunnel(cursor.funnel!, "quota_skipped")
+        }
+      }
       return {
         candidates,
         adapter: task.feed.name,
@@ -111,6 +147,8 @@ export const collectStage: StageFn = async (ctx) => {
         source: result.source,
         publishedAt: result.publishedAt,
         excerpt: result.snippet,
+        rawContent: result.rawContent,
+        highlights: result.highlights,
         topic: task.search.topic,
         adapter,
         via: "search" as const,
