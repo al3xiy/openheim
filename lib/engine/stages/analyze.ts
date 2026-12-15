@@ -6,6 +6,7 @@ import { chatJSON } from "@/lib/llm/groq"
 import { analystUser, editorSystem } from "@/lib/llm/prompts"
 import { analystOutputSchema } from "@/lib/llm/schemas"
 import { ANALYST_BATCH_SIZE, ANALYZE_LIMIT, MAX_LLM_CALLS_PER_RUN } from "../constants"
+import { bumpFunnel, createFunnel, discardFunnel } from "../funnel"
 import type { RunCursor } from "../types"
 import { isRunCancelled } from "../cancelled"
 import type { StageFn } from "./context"
@@ -54,6 +55,7 @@ export function resolveFindingPosition(
 
 export const analyzeStage: StageFn = async (ctx) => {
   const cursor: RunCursor = ctx.cursor
+  cursor.funnel ??= createFunnel()
   let freshShortlist = cursor.shortlist ?? []
   try {
     const covered = await getCoveredContent(cursor.reportId)
@@ -62,9 +64,13 @@ export const analyzeStage: StageFn = async (ctx) => {
     // Freshness is best-effort; continue with the shortlist.
   }
   const shortlist = freshShortlist.slice(0, ANALYZE_LIMIT)
+  if (freshShortlist.length > shortlist.length) {
+    discardFunnel(cursor.funnel, "quota_skipped", freshShortlist.length - shortlist.length)
+  }
   cursor.shortlist = shortlist
   cursor.findings ??= 0
   let index = cursor.analyzeIndex ?? 0
+  const discards: Record<string, number> = {}
 
   if (index === 0 && !cursor.analyzeIndex) {
     cursor.findings = 0
@@ -87,6 +93,13 @@ export const analyzeStage: StageFn = async (ctx) => {
       return true
     }
     if ((cursor.llmCalls ?? 0) >= MAX_LLM_CALLS_PER_RUN) {
+      const remaining = shortlist.length - index
+      if (remaining > 0) {
+        discards.quota_skipped = (discards.quota_skipped ?? 0) + remaining
+        discardFunnel(cursor.funnel, "quota_skipped", remaining)
+      }
+      index = shortlist.length
+      cursor.analyzeIndex = index
       await ctx.emit({
         kind: "RATE_LIMITED",
         level: "WARN",
@@ -127,6 +140,12 @@ export const analyzeStage: StageFn = async (ctx) => {
 
     const db = getDb()
     const used = new Set<number>()
+    for (const candidate of batch) {
+      bumpFunnel(cursor.funnel, "analysed", {
+        source: candidate.adapter ?? candidate.source,
+        topic: candidate.topic,
+      })
+    }
     for (const [occurrence, finding] of result.data.findings.entries()) {
       const position = resolveFindingPosition(
         Math.floor(finding.index),
@@ -156,6 +175,10 @@ export const analyzeStage: StageFn = async (ctx) => {
           kind: finding.kind,
         })
         cursor.findings = (cursor.findings ?? 0) + 1
+        bumpFunnel(cursor.funnel, "findings", {
+          source: candidate.adapter ?? candidate.source,
+          topic: candidate.topic ?? finding.topic,
+        })
         await ctx.emit({
           kind: "FINDING",
           level: "SUCCESS",
@@ -179,6 +202,15 @@ export const analyzeStage: StageFn = async (ctx) => {
     index += batch.length
     cursor.analyzeIndex = index
     await ctx.persist(cursor)
+  }
+
+  if (Object.keys(discards).length) {
+    await ctx.emit({
+      kind: "DISCARDED",
+      level: "INFO",
+      message: `discarded during analysis · ${Object.entries(discards).map(([reason, count]) => `${reason} ${count}`).join(" · ")}`,
+      meta: { stage: "ANALYZE", reasons: discards },
+    })
   }
 
   if (index >= shortlist.length) {

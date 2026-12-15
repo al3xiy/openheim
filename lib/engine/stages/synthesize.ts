@@ -14,6 +14,7 @@ import { getProgressSnapshot } from "@/lib/progress-data"
 import { toReportProgress } from "@/lib/progress"
 import { localDateString } from "@/lib/time"
 import { MAX_LLM_CALLS_PER_RUN, THIN_REPORT_THRESHOLD } from "../constants"
+import { bumpFunnel, createFunnel } from "../funnel"
 import type { RunCursor } from "../types"
 import type { StageFn } from "./context"
 
@@ -201,6 +202,15 @@ export const synthesizeStage: StageFn = async (ctx) => {
     keyTakeaways,
     quote: quoteForDate(localDate),
     progress,
+  }
+  cursor.funnel ??= createFunnel()
+  for (const section of finalReport.sections) {
+    for (const item of section.items) {
+      bumpFunnel(cursor.funnel, "items", {
+        source: item.source,
+        topic: section.key,
+      })
+    }
   }
   const [inserted] = await db
     .insert(reports)

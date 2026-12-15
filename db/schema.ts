@@ -14,6 +14,7 @@ import {
 } from "drizzle-orm/pg-core"
 import { createId } from "@paralleldrive/cuid2"
 import type { ReportJSON } from "../lib/report/schema"
+import type { FunnelReport } from "../lib/engine/funnel"
 
 const pk = () => text("id").primaryKey().$defaultFn(() => createId())
 const ts = (name: string) => timestamp(name, { withTimezone: true })
@@ -161,6 +162,7 @@ export const runs = pgTable("runs", {
     empties: number
     llmCalls: number
     tokens: number
+    funnel?: FunnelReport
   }>(),
   error: text("error"),
   nextSeq: integer("next_seq").notNull().default(1),

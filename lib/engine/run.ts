@@ -137,7 +137,10 @@ export async function advance(
       cursor.stage = next.stage
       await getDb()
         .update(runs)
-        .set({ cursor: next as unknown as Record<string, unknown>, stats: metrics })
+        .set({
+          cursor: next as unknown as Record<string, unknown>,
+          stats: { ...metrics, funnel: next.funnel },
+        })
         .where(eq(runs.id, runId))
     }
 

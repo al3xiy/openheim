@@ -68,14 +68,47 @@ export function coveredFromReports(rows: { json: unknown }[]): CoveredContent {
   return { urls, titles }
 }
 
+export type FreshnessReason = "too_old" | "seen_in_previous_edition" | "near_duplicate"
+
+export type FreshnessClassification =
+  | { fresh: true }
+  | { fresh: false; reason: FreshnessReason }
+
+/** Classify why a candidate is stale, or mark it fresh. */
+type FreshnessCandidate = { url: string; title: string; publishedAt?: string | Date | null }
+
+export function classifyFreshness(
+  candidate: FreshnessCandidate,
+  covered: CoveredContent,
+  options: { threshold?: number; maxAgeHours?: number; now?: Date } = {},
+): FreshnessClassification {
+  const now = options.now ?? new Date()
+  if (options.maxAgeHours !== undefined && candidate.publishedAt) {
+    const published = new Date(candidate.publishedAt)
+    if (
+      !Number.isNaN(published.getTime()) &&
+      now.getTime() - published.getTime() > options.maxAgeHours * 3_600_000
+    ) {
+      return { fresh: false, reason: "too_old" }
+    }
+  }
+  if (covered.urls.has(normalizeUrl(candidate.url))) {
+    return { fresh: false, reason: "seen_in_previous_edition" }
+  }
+  const threshold = options.threshold ?? 0.82
+  if (covered.titles.some((title) => titleSimilarity(title, candidate.title) >= threshold)) {
+    return { fresh: false, reason: "near_duplicate" }
+  }
+  return { fresh: true }
+}
+
 /** Anything with a previously used URL or near-identical headline is stale. */
 export function isFresh(
-  candidate: { url: string; title: string },
+  candidate: FreshnessCandidate,
   covered: CoveredContent,
   threshold = 0.82,
 ): boolean {
-  if (covered.urls.has(normalizeUrl(candidate.url))) return false
-  return !covered.titles.some((title) => titleSimilarity(title, candidate.title) >= threshold)
+  return classifyFreshness(candidate, covered, { threshold }).fresh
 }
 
 export async function getCoveredContent(excludeReportId?: string | null): Promise<CoveredContent> {

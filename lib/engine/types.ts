@@ -1,5 +1,6 @@
 import type { z } from "zod"
 import type { StageName } from "./constants"
+import type { FunnelReport } from "./funnel"
 
 export type Candidate = {
   url: string
@@ -10,8 +11,12 @@ export type Candidate = {
   excerpt?: string
   engagement?: Record<string, unknown>
   topic?: string
+  adapter?: string
   via: "search" | "feed" | "keyless"
   provider?: string
+  rawContent?: string
+  highlights?: string[]
+  windowLabel?: "today" | "past_48h"
 }
 
 export type PlannedQuery = {
@@ -39,6 +44,7 @@ export type RunMetrics = {
 export type RunCursor = {
   stage: StageName
   stagesDone: StageName[]
+  funnel?: FunnelReport
   seedQueries?: string[]
   plan?: {
     queries: PlannedQuery[]

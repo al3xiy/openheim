@@ -1,3 +1,5 @@
+import type { FunnelReport } from "@/lib/engine/funnel"
+
 export type AgentRun = {
   id: string
   status: string
@@ -13,6 +15,7 @@ export type AgentRun = {
     empties: number
     llmCalls: number
     tokens: number
+    funnel?: FunnelReport
   } | null
   cursor: { stage?: string; stagesDone?: string[] } | null
   startedAt: string

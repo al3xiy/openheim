@@ -13,6 +13,7 @@ import { cancelSendAction, dispatchNowAction, researchOnlyAction, sendNowAction,
 import { localParts } from "@/lib/time"
 import { ActivityStream } from "./activity-stream"
 import { FindingCard, type FindingPayload } from "./finding-card"
+import { FunnelTable } from "./funnel-table"
 import { StageRail } from "./stage-rail"
 import type { AgentEvent, AgentRun, ConsoleSettings } from "./types"
 
@@ -146,6 +147,8 @@ export function AgentConsole({
 
   return (
     <div className="space-y-6">
+      <FunnelTable funnel={stats?.funnel} />
+
       <HairlineCard className="overflow-hidden p-0">
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-hairline p-5">
           <div className="min-w-0">

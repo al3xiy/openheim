@@ -3,6 +3,7 @@ import { chatJSON } from "@/lib/llm/groq"
 import { queryExpansionSchema } from "@/lib/llm/schemas"
 import { queryExpansionUser, editorSystem } from "@/lib/llm/prompts"
 import { hasSearchProvider } from "@/lib/search"
+import { bumpFunnel, createFunnel } from "../funnel"
 import type { PlannedFeedTask, PlannedQuery, RunCursor } from "../types"
 import type { StageFn } from "./context"
 
@@ -75,6 +76,8 @@ export const planStage: StageFn = async (ctx) => {
     }))
 
   const offline = !hasSearchProvider()
+  cursor.funnel ??= createFunnel()
+  for (const query of unique) bumpFunnel(cursor.funnel, "queriesPlanned", { topic: query.topic })
   if (offline) {
     await ctx.emit({
       kind: "SEARCH_FAIL",

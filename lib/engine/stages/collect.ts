@@ -1,9 +1,19 @@
 import { normalizeUrl } from "@/lib/extract/normalize"
 import { isRunCancelled } from "../cancelled"
+import { bumpFunnel, createFunnel, discardFunnel } from "../funnel"
+import { inferTopic } from "../topics"
 import { searchWeb } from "@/lib/search"
 import { collectFeed } from "@/lib/sources"
 import type { Candidate, PlannedFeedTask, PlannedQuery, RunCursor } from "../types"
 import type { StageFn } from "./context"
+
+type TaskOutcome = {
+  candidates: Candidate[]
+  adapter: string
+  topic: string
+  queriesExecuted: number
+  resultsReturned: number
+}
 
 const MAX_SITE_EVENTS = 80
 const CONCURRENCY = 4
@@ -18,6 +28,7 @@ export const collectStage: StageFn = async (ctx) => {
     cursor.collectQueue = { searches: cursor.plan?.queries ?? [], feeds: cursor.plan?.feeds ?? [] }
   }
   cursor.sites ??= []
+  cursor.funnel ??= createFunnel()
 
   const sourceCtx = {
     emit: async (event: {
@@ -36,25 +47,52 @@ export const collectStage: StageFn = async (ctx) => {
     })),
   }
 
-  const addCandidates = async (candidates: Candidate[]) => {
+  const addCandidates = async (candidates: Candidate[], adapter: string, topic: string) => {
     for (const candidate of candidates) {
-      const normalized = { ...candidate, url: normalizeUrl(candidate.url) }
-      if (cursor.sites!.some((site) => site.url === normalized.url)) continue
+      const normalized: Candidate = {
+        ...candidate,
+        url: normalizeUrl(candidate.url),
+        adapter,
+        topic: inferTopic({ ...candidate, topic: candidate.topic ?? topic }, ctx.topics),
+      }
+      if (cursor.sites!.some((site) => site.url === normalized.url)) {
+        discardFunnel(cursor.funnel!, "duplicate_url")
+        continue
+      }
       cursor.sites!.push(normalized)
       ctx.metrics.sitesFound += 1
+      bumpFunnel(cursor.funnel!, "uniqueUrls", {
+        source: normalized.adapter,
+        topic: normalized.topic,
+      })
       if (cursor.sites!.length <= MAX_SITE_EVENTS) {
         await ctx.emit({
           kind: "SITE_FOUND",
           level: "INFO",
           message: `${normalized.source} · ${normalized.title.slice(0, 120)}`,
-          meta: { url: normalized.url, title: normalized.title, domain: normalized.source },
+          meta: {
+            url: normalized.url,
+            title: normalized.title,
+            domain: normalized.source,
+            adapter: normalized.adapter,
+            topic: normalized.topic,
+          },
         })
       }
     }
   }
 
-  const runTask = async (task: CollectTask): Promise<Candidate[]> => {
-    if (task.kind === "feed") return collectFeed(task.feed, sourceCtx)
+  const runTask = async (task: CollectTask): Promise<TaskOutcome> => {
+    if (task.kind === "feed") {
+      const candidates = await collectFeed(task.feed, sourceCtx)
+      return {
+        candidates,
+        adapter: task.feed.name,
+        topic: "General",
+        queriesExecuted: 0,
+        resultsReturned: candidates.length,
+      }
+    }
     const outcome = await searchWeb(
       { query: task.search.q, freshness: "day", prefer: task.search.prefer },
       {
@@ -64,16 +102,25 @@ export const collectStage: StageFn = async (ctx) => {
         },
       },
     )
-    return outcome.results.map((result) => ({
-      url: result.url,
-      title: result.title,
-      source: result.source,
-      publishedAt: result.publishedAt,
-      excerpt: result.snippet,
+    if (outcome.skippedByQuota) discardFunnel(cursor.funnel!, "quota_skipped")
+    const adapter = outcome.provider ? `search:${outcome.provider}` : "search:none"
+    return {
+      candidates: outcome.results.map((result) => ({
+        url: result.url,
+        title: result.title,
+        source: result.source,
+        publishedAt: result.publishedAt,
+        excerpt: result.snippet,
+        topic: task.search.topic,
+        adapter,
+        via: "search" as const,
+        provider: result.provider,
+      })),
+      adapter,
       topic: task.search.topic,
-      via: "search" as const,
-      provider: result.provider,
-    }))
+      queriesExecuted: 1,
+      resultsReturned: outcome.results.length,
+    }
   }
 
   while (ctx.timeLeft() > 0) {
@@ -111,7 +158,12 @@ export const collectStage: StageFn = async (ctx) => {
       return true
     }
     const results = await Promise.all(tasks.map((task) => runTask(task)))
-    for (const candidates of results) await addCandidates(candidates)
+    for (const result of results) {
+      const scope = { source: result.adapter, topic: result.topic }
+      bumpFunnel(cursor.funnel!, "queriesExecuted", scope, result.queriesExecuted)
+      bumpFunnel(cursor.funnel!, "resultsReturned", scope, result.resultsReturned)
+      await addCandidates(result.candidates, result.adapter, result.topic)
+    }
     await ctx.persist(cursor)
   }
   return false
