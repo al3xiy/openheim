@@ -12,7 +12,10 @@ async function handle(request: NextRequest) {
   // Acknowledge immediately, then finish the tick within maxDuration via after().
   after(async () => {
     try {
-      await runTick(240_000)
+      const result = await runTick(240_000)
+      // cron-job.org only ever sees the {accepted:true} ack above; the real
+      // outcome (scheduled/advance/send/reaped) lives in Vercel logs + DB.
+      console.log("cron tick", result.actions.join("; ") || "(no actions)")
     } catch (error) {
       console.error("cron tick failed", error)
     }

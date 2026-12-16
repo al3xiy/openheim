@@ -7,6 +7,7 @@ import { resolveSendTime } from "@/lib/dispatch/resolveSendTime"
 import { maybeSendRun } from "@/lib/email/send"
 import { advance } from "./run"
 import { emit } from "./events"
+import { chainAdvance } from "./kick"
 
 export type SlotPlan = {
   slotKey: string
@@ -57,6 +58,26 @@ export function isMissedSendWindow(
   )
 }
 
+export const STALE_RUN_MS = 90 * 60_000
+
+/**
+ * A QUEUED/RUNNING run that started over STALE_RUN_MS ago and holds no
+ * active lease is abandoned (its driver died: browser closed, function
+ * killed, chain broken). Intended runs finish far inside 90 minutes
+ * (MAX_RUN_WALL_MS is the 20-minute research budget), so expiry is safe.
+ * Without reaping, one zombie blocks slot creation forever: the tick
+ * guards on "no active run" and keeps resuming the zombie instead.
+ */
+export function isStaleRun(
+  run: Pick<Run, "status" | "startedAt" | "lockedUntil">,
+  now: Date,
+): boolean {
+  if (run.status !== "QUEUED" && run.status !== "RUNNING") return false
+  if (run.startedAt.getTime() >= now.getTime() - STALE_RUN_MS) return false
+  if (run.lockedUntil && run.lockedUntil.getTime() > now.getTime()) return false
+  return true
+}
+
 export type TickResult = { ok: boolean; actions: string[] }
 
 export async function runTick(budgetMs = 240_000): Promise<TickResult> {
@@ -64,6 +85,34 @@ export async function runTick(budgetMs = 240_000): Promise<TickResult> {
   const db = getDb()
   const settings = await getSettings()
   const now = new Date()
+
+  // Reap abandoned runs first: a zombie RUNNING row would otherwise block
+  // today's slot creation (activeRuns guard below) and absorb every tick.
+  const candidates = await db
+    .select({ id: runs.id, status: runs.status, startedAt: runs.startedAt, lockedUntil: runs.lockedUntil })
+    .from(runs)
+    .where(inArray(runs.status, ["QUEUED", "RUNNING"]))
+  for (const stale of candidates) {
+    if (!isStaleRun(stale, now)) continue
+    const hours = Math.round(((now.getTime() - stale.startedAt.getTime()) / 3_600_000) * 10) / 10
+    const [reaped] = await db
+      .update(runs)
+      .set({
+        status: "FAILED",
+        error: `stale run reaped (${hours}h abandoned)`,
+        finishedAt: now,
+      })
+      .where(and(eq(runs.id, stale.id), inArray(runs.status, ["QUEUED", "RUNNING"])))
+      .returning({ id: runs.id })
+    if (!reaped) continue
+    await emit(stale.id, {
+      stage: "SEND",
+      kind: "RUN_FAIL",
+      level: "FAIL",
+      message: `stale run reaped · abandoned ${hours}h with no active lease · report (if any) kept in the archive`,
+    })
+    actions.push(`reaped stale ${stale.id.slice(0, 8)}`)
+  }
 
   const activeRuns = await db
     .select()
@@ -95,22 +144,27 @@ export async function runTick(budgetMs = 240_000): Promise<TickResult> {
   }
 
   const running = await db.select().from(runs).where(inArray(runs.status, ["QUEUED", "RUNNING"]))
+  const stillRunning: string[] = []
   for (const run of running) {
     const outcome = await advance(run.id, budgetMs)
     actions.push(`advance ${run.id.slice(0, 8)} → ${outcome.status}`)
+    if (outcome.status === "RUNNING") stillRunning.push(run.id)
   }
 
+  // Fresh clock: a long advance slice may have crossed sendAt meanwhile.
+  const sendNow = new Date()
   const ready = await db
     .select()
     .from(runs)
     .where(and(eq(runs.status, "READY"), eq(runs.sendRequested, true)))
   for (const run of ready) {
-    if (resolveSendTime(run, now) === "send now") {
-      const outcome = await maybeSendRun(run.id, now)
+    if (resolveSendTime(run, sendNow) === "send now") {
+      const outcome = await maybeSendRun(run.id, sendNow)
       actions.push(`send ${run.id.slice(0, 8)} → ${outcome.result}`)
     }
   }
 
+  const missedNow = new Date()
   const missed = await db
     .select()
     .from(runs)
@@ -118,14 +172,14 @@ export async function runTick(budgetMs = 240_000): Promise<TickResult> {
       and(
         eq(runs.status, "READY"),
         eq(runs.sendRequested, true),
-        lt(runs.sendAt, new Date(now.getTime() - MISSED_WINDOW_MS)),
+        lt(runs.sendAt, new Date(missedNow.getTime() - MISSED_WINDOW_MS)),
       ),
     )
   for (const run of missed) {
-    if (!isMissedSendWindow(run, now)) continue
+    if (!isMissedSendWindow(run, missedNow)) continue
     await db
       .update(runs)
-      .set({ status: "FAILED", error: "missed window", finishedAt: now })
+      .set({ status: "FAILED", error: "missed window", finishedAt: missedNow })
       .where(eq(runs.id, run.id))
     await emit(run.id, {
       stage: "SEND",
@@ -134,6 +188,17 @@ export async function runTick(budgetMs = 240_000): Promise<TickResult> {
       message: "missed send window (3h) · report kept in the archive",
     })
     actions.push(`missed ${run.id.slice(0, 8)}`)
+  }
+
+  // A tick is one slice; a run needs several. Hand still-RUNNING runs to
+  // the self-chaining advance route (as manual runs already do) so progress
+  // does not depend on the next tick or an open browser. Last step: if this
+  // invocation is killed at maxDuration while awaiting the chain, every
+  // tick action above is already persisted and the chained invocation
+  // continues independently. Frequent ticks remain the fallback driver.
+  for (const runId of stillRunning) {
+    actions.push(`chain ${runId.slice(0, 8)}`)
+    await chainAdvance(runId)
   }
 
   return { ok: true, actions }
@@ -145,8 +210,25 @@ export async function runCatchup(): Promise<TickResult> {
   const settings = await getSettings()
   const now = new Date()
   const today = localDateString(now, settings.timezone)
+  const actions: string[] = []
+
+  // Prune first: runTick may hand a RUNNING run to the self-chain and be
+  // cut off at maxDuration while awaiting it; pruning must not depend on
+  // the tick returning.
+  try {
+    await db.delete(runEvents).where(lt(runEvents.at, new Date(Date.now() - 30 * 86_400_000)))
+    await db.execute(sql`
+      DELETE FROM articles a
+      WHERE a.first_seen_at < now() - interval '90 days'
+        AND NOT EXISTS (SELECT 1 FROM findings f WHERE f.article_id = a.id)
+    `)
+    actions.push("pruned old events/articles")
+  } catch {
+    // Pruning is best-effort.
+  }
+
   const tick = await runTick(240_000)
-  const actions = [...tick.actions]
+  actions.push(...tick.actions)
 
   const sentToday = await db
     .select({ id: reports.id })
@@ -178,18 +260,6 @@ export async function runCatchup(): Promise<TickResult> {
       const advanced = await runTick(240_000)
       actions.push(...advanced.actions)
     }
-  }
-
-  try {
-    await db.delete(runEvents).where(lt(runEvents.at, new Date(Date.now() - 30 * 86_400_000)))
-    await db.execute(sql`
-      DELETE FROM articles a
-      WHERE a.first_seen_at < now() - interval '90 days'
-        AND NOT EXISTS (SELECT 1 FROM findings f WHERE f.article_id = a.id)
-    `)
-    actions.push("pruned old events/articles")
-  } catch {
-    // Pruning is best-effort.
   }
 
   return { ok: true, actions }

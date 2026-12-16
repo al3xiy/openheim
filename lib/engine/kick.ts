@@ -2,8 +2,18 @@ import { after } from "next/server"
 import { env, appUrl } from "@/lib/env"
 import { advance } from "./run"
 
-async function chain(runId: string): Promise<void> {
+/**
+ * Hand a still-RUNNING run to the self-chaining advance route so its next
+ * slice starts in a fresh invocation instead of waiting for the next tick
+ * (or a browser on the Agent page). No-op without CRON_SECRET; in
+ * production a localhost appUrl can never deliver, so skip loudly.
+ */
+export async function chainAdvance(runId: string): Promise<void> {
   if (!env.CRON_SECRET) return
+  if (process.env.NODE_ENV === "production" && appUrl().includes("localhost")) {
+    console.error("chainAdvance skipped: NEXT_PUBLIC_APP_URL is not set in production")
+    return
+  }
   try {
     await fetch(`${appUrl()}/api/runs/${runId}/advance`, {
       method: "POST",
@@ -23,6 +33,6 @@ async function chain(runId: string): Promise<void> {
 export function kickAdvance(runId: string, budgetMs = 90_000): void {
   after(async () => {
     const outcome = await advance(runId, budgetMs)
-    if (outcome.status === "RUNNING") await chain(runId)
+    if (outcome.status === "RUNNING") await chainAdvance(runId)
   })
 }

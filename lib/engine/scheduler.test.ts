@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import type { Settings } from "@/db/schema"
 import { fallbackSettings } from "@/lib/settings"
-import { computeSlotPlans, isMissedSendWindow, pickDueSlot, scheduleSendAt } from "./scheduler"
+import { computeSlotPlans, isMissedSendWindow, isStaleRun, pickDueSlot, scheduleSendAt, STALE_RUN_MS } from "./scheduler"
 
 function settings(overrides: Partial<Settings> = {}): Settings {
   return { ...fallbackSettings(), deliveryTimes: ["07:00"], leadMinutes: 25, holdUntilDeliveryTime: true, ...overrides }
@@ -83,6 +83,42 @@ describe("isMissedSendWindow", () => {
       ),
     ).toBe(false)
     expect(isMissedSendWindow({ status: "READY", sendRequested: true, sendAt: null }, now)).toBe(false)
+  })
+})
+
+describe("isStaleRun", () => {
+  const now = new Date("2026-12-16T07:00:00.000Z")
+
+  it("reaps an abandoned RUNNING run with no active lease (2026-12-16 zombie)", () => {
+    expect(
+      isStaleRun(
+        { status: "RUNNING", startedAt: new Date("2026-12-15T10:03:49.000Z"), lockedUntil: new Date("2026-12-15T10:10:00.000Z") },
+        now,
+      ),
+    ).toBe(true)
+    expect(
+      isStaleRun({ status: "QUEUED", startedAt: new Date(now.getTime() - STALE_RUN_MS - 1), lockedUntil: null }, now),
+    ).toBe(true)
+  })
+
+  it("never reaps a fresh run or one holding an active lease", () => {
+    expect(
+      isStaleRun({ status: "RUNNING", startedAt: new Date(now.getTime() - STALE_RUN_MS + 1), lockedUntil: null }, now),
+    ).toBe(false)
+    expect(
+      isStaleRun(
+        { status: "RUNNING", startedAt: new Date(now.getTime() - 10 * STALE_RUN_MS), lockedUntil: new Date(now.getTime() + 60_000) },
+        now,
+      ),
+    ).toBe(false)
+  })
+
+  it("ignores terminal and READY runs (missed-window owns READY)", () => {
+    for (const status of ["READY", "SENT", "FAILED", "CANCELLED", "SENDING"] as const) {
+      expect(
+        isStaleRun({ status, startedAt: new Date(now.getTime() - 10 * STALE_RUN_MS), lockedUntil: null }, now),
+      ).toBe(false)
+    }
   })
 })
 

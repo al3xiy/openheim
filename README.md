@@ -82,11 +82,12 @@ Vercel Hobby cron runs once a day, so custom delivery times use **cron-job.org**
    - `NEXT_PUBLIC_APP_URL` — the full deployment origin, e.g. `https://<app>.vercel.app` (no trailing slash)
 2. Create a free job at [cron-job.org](https://cron-job.org):
    - **URL:** `https://<app>.vercel.app/api/cron/tick`
-   - **Schedule:** every 10 minutes (`*/10 * * * *`)
+   - **Schedule:** every 10 minutes (`*/10 * * * *`) — **not** once a day at the delivery time. A tick only *starts/advances* research (one ≤240s slice); it never delivers by itself. Research must start `leadMinutes` **before** delivery, so ticks have to begin at delivery − lead (e.g. from 06:35 for a 07:00 edition) and keep coming while the run progresses.
    - **Method:** `GET`
    - **Header:** `Authorization: Bearer <CRON_SECRET>`
+   - Timezone: **Africa/Nairobi** (the job's clock must match `Settings.timezone`).
    - Enable failure notifications and response history for visibility.
-3. Run **Test run** in cron-job.org. It should return HTTP `200` with `{"ok":true,"accepted":true}` immediately; the tick finishes in the background within the route's `maxDuration`.
+3. Run **Test run** in cron-job.org. It should return HTTP `200` with `{"ok":true,"accepted":true}` immediately; the tick finishes in the background within the route's `maxDuration`. That `200` only means the tick was *accepted* — it does **not** mean a report was sent. The real outcome (`scheduled … / advance … / send … / reaped stale …`) is logged as `cron tick …` in Vercel function logs, in the run's event log on the Agent page, and in Reports (`emailStatus`).
    - `401` means the Bearer token does not match `CRON_SECRET` in Vercel.
    - `404` means `NEXT_PUBLIC_APP_URL` / the job URL is wrong or the deployment is not live.
    - `307` usually means the job URL is missing `/api/cron/tick` and hit the app root instead.
@@ -99,6 +100,8 @@ Vercel Hobby cron runs once a day, so custom delivery times use **cron-job.org**
    ```
 
 Vercel keeps one daily catch-up cron (`vercel.json`, 04:00 UTC ≈ 07:00 EAT) as a safety net. It is not a replacement for the external ticker: Hobby crons run somewhere within the hour, and the catch-up path only covers the default morning window, not custom delivery times.
+
+Delivery-time math: a healthy run takes ~14 minutes of slices (longer under Groq rate limits), and each tick advances one ≤240s slice. With ticks every 10 minutes, set **lead minutes ≥ 45–60** if you want the email sharp at the delivery time; the default 25 only works when the self-chain (below) is carrying slices back-to-back. The tick also hands still-RUNNING runs to the self-chaining advance route (`/api/runs/[id]/advance`), which needs `NEXT_PUBLIC_APP_URL` set correctly in Vercel — if that is wrong the chain silently no-ops and the 10-minute ticks (or an open Agent page) are the only drivers. Finally, each tick reaps abandoned runs (`QUEUED`/`RUNNING` older than 90 minutes with no active lease → `FAILED`): before this, one dead run blocked slot creation indefinitely because slot creation requires no active run.
 
 The old GitHub Actions ticker has been removed because scheduled workflows are delayed/inconsistent and its missing `OPENHEIM_APP_URL` secret caused the `curl: (3) URL rejected: No host part in the URL` failure.
 
