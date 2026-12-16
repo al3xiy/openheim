@@ -8,7 +8,7 @@ import { toast } from "sonner"
 import { lockAction, removePasscodeAction, setPasscodeAction } from "@/app/actions/auth"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+import { PasswordInput } from "@/components/ui/password-input"
 import { Label } from "@/components/ui/label"
 
 export function PasscodeForm({
@@ -102,9 +102,8 @@ export function PasscodeForm({
         {state.source === "db" ? (
           <div className="space-y-1">
             <Label htmlFor="current-passcode">Current passcode</Label>
-            <Input
+            <PasswordInput
               id="current-passcode"
-              type="password"
               value={current}
               onChange={(event) => setCurrent(event.target.value)}
               autoComplete="current-password"
@@ -113,9 +112,8 @@ export function PasscodeForm({
         ) : null}
         <div className="space-y-1">
           <Label htmlFor="new-passcode-settings">New passcode</Label>
-          <Input
+          <PasswordInput
             id="new-passcode-settings"
-            type="password"
             value={passcode}
             onChange={(event) => setPasscode(event.target.value)}
             autoComplete="new-password"
@@ -124,9 +122,8 @@ export function PasscodeForm({
         </div>
         <div className="space-y-1">
           <Label htmlFor="confirm-passcode-settings">Confirm</Label>
-          <Input
+          <PasswordInput
             id="confirm-passcode-settings"
-            type="password"
             value={confirm}
             onChange={(event) => setConfirm(event.target.value)}
             autoComplete="new-password"

@@ -11,8 +11,10 @@ import {
   Cpu,
   FileText,
   Gauge,
+  GitBranch,
   ListChecks,
   Mountain,
+  Newspaper,
   Rss,
   Settings2,
   Target,
@@ -30,8 +32,11 @@ const GROUPS: { label: string; items: NavItem[] }[] = [
   {
     label: "Agent",
     items: [
-      { href: "/agent", label: "Agent (live)", icon: Bot },
+      { href: "/agent", label: "Agent console", icon: Bot },
       { href: "/reports", label: "Reports", icon: FileText },
+      { href: "/tech", label: "Tech", icon: Cpu },
+      { href: "/panel", label: "Panel", icon: Newspaper },
+      { href: "/threads", label: "Threads", icon: GitBranch },
     ],
   },
   {

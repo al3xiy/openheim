@@ -5,6 +5,8 @@ import "./globals.css"
 import { BRAND } from "@/lib/brand"
 import { cn } from "@/lib/utils"
 import { Toaster } from "@/components/ui/sonner"
+import { getSettings } from "@/lib/settings"
+import { DEFAULT_THEME, isThemeId } from "@/lib/theme"
 
 const display = Cormorant_Garamond({
   subsets: ["latin"],
@@ -30,13 +32,20 @@ export const metadata: Metadata = {
   description: BRAND.tagline,
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
+  const settings = await getSettings()
+  const theme = isThemeId(settings.theme) ? settings.theme : DEFAULT_THEME
   return (
-    <html lang="en" className={cn(display.variable, sans.variable, mono.variable)}>
+    <html
+      lang="en"
+      data-theme={theme}
+      suppressHydrationWarning
+      className={cn(display.variable, sans.variable, mono.variable)}
+    >
       <body>
         {children}
         <Toaster />

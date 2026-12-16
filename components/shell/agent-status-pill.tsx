@@ -15,10 +15,10 @@ function toneFor(status: StatusPill) {
     return { badge: "border-emerald-200 bg-emerald-50 text-emerald-700", dot: "bg-emerald-500" }
   }
   if (status.live || status.label.startsWith("Searching") || status.label.startsWith("Analysing")) {
-    return { badge: "border-blue-200 bg-blue-50 text-blue-700", dot: "bg-blue-500" }
+    return { badge: "border-primary/30 bg-accent text-primary", dot: "bg-primary" }
   }
   if (status.label === "Report ready") {
-    return { badge: "border-sky-200 bg-sky-50 text-sky-700", dot: "bg-sky-500" }
+    return { badge: "border-primary/30 bg-accent text-primary", dot: "bg-primary" }
   }
   return { badge: "border-hairline bg-muted text-ink-3", dot: "bg-ink-3" }
 }

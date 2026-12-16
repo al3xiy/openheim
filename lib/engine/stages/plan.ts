@@ -16,20 +16,24 @@ export const planStage: StageFn = async (ctx) => {
   }
 
   const topicQueryCap = Math.max(12, Math.min(ctx.settings.dailySearchBudget, 30))
+  // First query per topic, then watchlist movers, then second topic queries:
+  // interleaving keeps the cap from starving either topics or entities now
+  // that the watchlist is large (entities are weight-ordered by getDeskData
+  // callers passing them sorted; slice keeps the highest-signal subset).
   for (const topic of ctx.topics) {
-    for (const query of topic.queries.slice(0, 2)) {
-      queries.push({ q: query, topic: topic.name })
+    const first = topic.queries[0]
+    if (first) queries.push({ q: first, topic: topic.name })
+  }
+  for (const entity of [...ctx.entities].sort((a, b) => b.weight - a.weight).slice(0, 12)) {
+    if (entity.handles?.x) {
+      queries.push({ q: `site:x.com "${entity.handles.x}"`, topic: "Watchlist", prefer: "serper" })
+    } else {
+      queries.push({ q: `${entity.name} announcement`, topic: "Watchlist" })
     }
   }
-  for (const entity of ctx.entities.slice(0, 12)) {
-    queries.push({ q: `${entity.name} announcement`, topic: "Watchlist" })
-    if (entity.handles?.x) {
-      queries.push({
-        q: `site:x.com "${entity.handles.x}"`,
-        topic: "Watchlist",
-        prefer: "serper",
-      })
-    }
+  for (const topic of ctx.topics) {
+    const second = topic.queries[1]
+    if (second) queries.push({ q: second, topic: topic.name })
   }
 
   if (haveGroq() && (cursor.llmCalls ?? 0) < 4) {

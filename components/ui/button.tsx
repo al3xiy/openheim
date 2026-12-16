@@ -8,11 +8,11 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-blue-700",
-        brand: "bg-primary text-primary-foreground hover:bg-blue-700",
+        default: "bg-primary text-primary-foreground hover:bg-primary/85",
+        brand: "bg-primary text-primary-foreground hover:bg-primary/85",
         outline: "border-hairline bg-transparent text-ink hover:border-primary hover:text-primary",
-        secondary: "bg-secondary text-secondary-foreground hover:bg-blue-100",
-        soft: "bg-accent text-accent-foreground hover:bg-blue-100",
+        secondary: "bg-secondary text-secondary-foreground hover:bg-accent",
+        soft: "bg-accent text-accent-foreground hover:bg-secondary",
         success: "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100",
         warning: "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100",
         ghost: "hover:bg-muted hover:text-ink",

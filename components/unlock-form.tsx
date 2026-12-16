@@ -7,6 +7,7 @@ import { toast } from "sonner"
 import { forgotPasscodeAction, setPasscodeAction, unlockAction } from "@/app/actions/auth"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { PasswordInput } from "@/components/ui/password-input"
 import { Label } from "@/components/ui/label"
 
 type Mode = "unlock" | "forgot" | "set"
@@ -69,12 +70,12 @@ export function UnlockForm({
 
   if (recoveryOut) {
     return (
-      <div className="space-y-4 border border-ink p-5">
-        <p className="text-sm">Save this recovery code</p>
+      <div className="space-y-4 rounded-xl border border-primary/30 bg-accent/60 p-5">
+        <p className="text-sm font-medium text-ink">Save this recovery code</p>
         <p className="text-xs text-ink-3">
           If you forget the passcode, this is the only way back in. It is shown once.
         </p>
-        <p className="border border-hairline bg-muted px-3 py-2 font-mono text-sm">{recoveryOut}</p>
+        <p className="rounded-lg border border-primary/30 bg-paper px-3 py-2 font-mono text-sm text-primary">{recoveryOut}</p>
         <Button className="w-full" onClick={enterDesk}>
           I saved it — enter the desk
         </Button>
@@ -88,9 +89,8 @@ export function UnlockForm({
         <>
           <div className="space-y-2">
             <Label htmlFor="passcode">Passcode</Label>
-            <Input
+            <PasswordInput
               id="passcode"
-              type="password"
               autoFocus
               value={passcode}
               onChange={(event) => setPasscode(event.target.value)}
@@ -117,7 +117,7 @@ export function UnlockForm({
 
       {mode === "forgot" ? (
         <>
-          <p className="border border-hairline p-3 text-xs text-ink-2">
+          <p className="rounded-lg border border-hairline bg-muted/60 p-3 text-xs text-ink-2">
             Enter the recovery code you saved when you set the passcode, then choose a new passcode.
           </p>
           <div className="space-y-2">
@@ -153,8 +153,8 @@ export function UnlockForm({
 
       {mode === "set" ? (
         <>
-          <div className="border border-hairline p-4">
-            <p className="text-sm">Set a passcode</p>
+          <div className="rounded-lg border border-hairline bg-muted/60 p-4">
+            <p className="text-sm font-medium text-ink">Set a passcode</p>
             <p className="mt-1 text-xs text-ink-3">
               Anyone with the link should not be able to trigger runs or spend free quotas. Set a passcode
               now, and save the recovery code it gives you.
@@ -196,9 +196,8 @@ function PasswordFields({
     <div className="grid gap-3 sm:grid-cols-2">
       <div className="space-y-2">
         <Label htmlFor="new-passcode">{label}</Label>
-        <Input
+        <PasswordInput
           id="new-passcode"
-          type="password"
           value={passcode}
           onChange={(event) => setPasscode(event.target.value)}
           autoComplete="new-password"
@@ -206,9 +205,8 @@ function PasswordFields({
       </div>
       <div className="space-y-2">
         <Label htmlFor="confirm-passcode">Confirm</Label>
-        <Input
+        <PasswordInput
           id="confirm-passcode"
-          type="password"
           value={confirm}
           onChange={(event) => setConfirm(event.target.value)}
           autoComplete="new-password"

@@ -44,7 +44,7 @@ export function TopBar({
         </button>
         <span className="label-caps">{titleFor(pathname)}</span>
         {state.status.live ? (
-          <span className="hidden rounded-lg border border-blue-200 bg-blue-50 px-2 py-0.5 text-[9px] font-semibold tracking-[0.1em] text-blue-700 uppercase sm:inline-flex">
+          <span className="hidden rounded-lg border border-primary/30 bg-accent px-2 py-0.5 text-[9px] font-semibold tracking-[0.1em] text-primary uppercase sm:inline-flex">
             live
           </span>
         ) : null}

@@ -7,12 +7,12 @@
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
 
-  --color-paper: #ffffff;
-  --color-ink: #0f172a;
-  --color-ink-2: #334155;
-  --color-ink-3: #64748b;
-  --color-hairline: #e2e8f0;
-  --color-hairline-strong: #0a0a0a;
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-hairline: var(--hairline);
+  --color-hairline-strong: var(--hairline-strong);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -53,36 +53,131 @@
   --radius-4xl: 30px;
 }
 
-:root {
-  --background: #ffffff;
-  --foreground: #0f172a;
-  --card: #ffffff;
-  --card-foreground: #0f172a;
-  --popover: #ffffff;
-  --popover-foreground: #0a0a0a;
-  --primary: #2563eb;
-  --primary-foreground: #ffffff;
-  --secondary: #eff6ff;
-  --secondary-foreground: #1d4ed8;
-  --muted: #f8fafc;
-  --muted-foreground: #64748b;
-  --accent: #eff6ff;
-  --accent-foreground: #1d4ed8;
-  --destructive: #dc2626;
-  --border: #e5e7eb;
-  --input: #d1d5db;
-  --ring: #2563eb;
-  --chart-1: #2563eb;
-  --chart-2: #0a0a0a;
-  --chart-3: #64748b;
-  --chart-4: #93c5fd;
-  --chart-5: #1e3a8a;
-  --sidebar: #ffffff;
-  --sidebar-foreground: #0f172a;
-  --sidebar-border: #e5e7eb;
-  --sidebar-accent: #eff6ff;
-  --sidebar-accent-foreground: #1d4ed8;
-  --sidebar-ring: #2563eb;
+/*
+ * Colour themes — selected by data-theme on <html> (Settings → Appearance,
+ * persisted in settings.theme; see lib/theme.ts). :root is Theme 1 so the
+ * app is themed correctly even before the attribute lands.
+ * "Main" colours carry canvas/surface/ink; --primary is the pop colour
+ * (buttons, links, switch, active nav, focus). Status hues stay semantic.
+ */
+:root,
+[data-theme="butter"] {
+  --paper: #fff9ec;
+  --background: #f6ead1;
+  --foreground: #2e1b0e;
+  --card: #fff9ec;
+  --card-foreground: #2e1b0e;
+  --popover: #fff9ec;
+  --popover-foreground: #2e1b0e;
+  --primary: #711c2b;
+  --primary-foreground: #fff6e8;
+  --secondary: #f0dfb8;
+  --secondary-foreground: #4a2c14;
+  --muted: #f3e8cd;
+  --muted-foreground: #8a7358;
+  --accent: #f6e3da;
+  --accent-foreground: #711c2b;
+  --destructive: #b42318;
+  --border: #e0cfa8;
+  --input: #d3ba8a;
+  --ring: #711c2b;
+  --chart-1: #711c2b;
+  --chart-2: #2e1b0e;
+  --chart-3: #b07a3f;
+  --chart-4: #9a4a2f;
+  --chart-5: #c9a45c;
+  --sidebar: #fff9ec;
+  --sidebar-foreground: #2e1b0e;
+  --sidebar-border: #e0cfa8;
+  --sidebar-accent: #f6e3da;
+  --sidebar-accent-foreground: #711c2b;
+  --sidebar-ring: #711c2b;
+  --ink: #2e1b0e;
+  --ink-2: #5d4630;
+  --ink-3: #8a7358;
+  --hairline: #e6d5b3;
+  --hairline-strong: #2e1b0e;
+  --display: #33200f;
+  --radius: 14px;
+}
+
+[data-theme="bottle"] {
+  --paper: #f8f4ea;
+  --background: #efe8d8;
+  --foreground: #17352a;
+  --card: #f8f4ea;
+  --card-foreground: #17352a;
+  --popover: #f8f4ea;
+  --popover-foreground: #17352a;
+  --primary: #c42a14;
+  --primary-foreground: #fff7ed;
+  --secondary: #dfe8d8;
+  --secondary-foreground: #1d4634;
+  --muted: #ece6d5;
+  --muted-foreground: #72806d;
+  --accent: #f9e8e0;
+  --accent-foreground: #a81f10;
+  --destructive: #b42318;
+  --border: #d8d2bd;
+  --input: #aeb8a4;
+  --ring: #c42a14;
+  --chart-1: #c42a14;
+  --chart-2: #1d4634;
+  --chart-3: #5b8266;
+  --chart-4: #7d9b6a;
+  --chart-5: #17352a;
+  --sidebar: #f8f4ea;
+  --sidebar-foreground: #17352a;
+  --sidebar-border: #d8d2bd;
+  --sidebar-accent: #f9e8e0;
+  --sidebar-accent-foreground: #a81f10;
+  --sidebar-ring: #c42a14;
+  --ink: #17352a;
+  --ink-2: #335244;
+  --ink-3: #6f8274;
+  --hairline: #dcd8c2;
+  --hairline-strong: #17352a;
+  --display: #17352a;
+  --radius: 14px;
+}
+
+[data-theme="indigo"] {
+  --paper: #f7faf1;
+  --background: #e9f1e2;
+  --foreground: #1e2547;
+  --card: #f7faf1;
+  --card-foreground: #1e2547;
+  --popover: #f7faf1;
+  --popover-foreground: #1e2547;
+  --primary: #8a6408;
+  --primary-foreground: #fff9ea;
+  --secondary: #dde8d5;
+  --secondary-foreground: #232a52;
+  --muted: #eef3e6;
+  --muted-foreground: #75806b;
+  --accent: #f5ecd2;
+  --accent-foreground: #8a6408;
+  --destructive: #b42318;
+  --border: #cfdcc4;
+  --input: #aebfa3;
+  --ring: #8a6408;
+  --chart-1: #8a6408;
+  --chart-2: #2c3763;
+  --chart-3: #7fa07a;
+  --chart-4: #56639a;
+  --chart-5: #1e2547;
+  --sidebar: #f7faf1;
+  --sidebar-foreground: #1e2547;
+  --sidebar-border: #cfdcc4;
+  --sidebar-accent: #f5ecd2;
+  --sidebar-accent-foreground: #8a6408;
+  --sidebar-ring: #8a6408;
+  --ink: #1e2547;
+  --ink-2: #3d4668;
+  --ink-3: #6f7d92;
+  --hairline: #d5dfc9;
+  --hairline-strong: #1e2547;
+  --display: #232a52;
   --radius: 14px;
 }
 
@@ -95,7 +190,7 @@
     -webkit-font-smoothing: antialiased;
   }
   body {
-    background: #ffffff;
+    background: var(--background);
     color: var(--foreground);
     font-size: 15px;
     line-height: 1.6;
@@ -108,14 +203,14 @@
     font-weight: 600;
   }
   .display-title {
-    color: #0b1f3a;
+    color: var(--display);
   }
   ::selection {
-    background: #2563eb;
-    color: #ffffff;
+    background: var(--primary);
+    color: var(--primary-foreground);
   }
   :focus-visible {
-    outline: 1px solid #2563eb;
+    outline: 1px solid var(--ring);
     outline-offset: 2px;
   }
   :where(.border) {
@@ -138,7 +233,7 @@
   line-height: 1.4;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #64748b;
+  color: var(--ink-3);
   font-weight: 600;
 }
 

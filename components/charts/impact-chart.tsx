@@ -21,43 +21,43 @@ export function ImpactChart({ data }: { data: WeeklyImpact[] }) {
       <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 900, height: 256 }}>
         <AreaChart data={data} margin={{ top: 10, right: 8, left: -24, bottom: 0 }}>
           <defs>
-            <linearGradient id="impact-blue" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#2563eb" stopOpacity={0.28} />
-              <stop offset="100%" stopColor="#2563eb" stopOpacity={0.02} />
+            <linearGradient id="impact-pop" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--chart-1)" stopOpacity={0.28} />
+              <stop offset="100%" stopColor="var(--chart-1)" stopOpacity={0.02} />
             </linearGradient>
           </defs>
-          <CartesianGrid stroke="#e2e8f0" vertical={false} strokeDasharray="2 6" />
+          <CartesianGrid stroke="var(--hairline)" vertical={false} strokeDasharray="2 6" />
           <XAxis
             dataKey="week"
-            tick={{ fontSize: 10, fill: "#64748b" }}
+            tick={{ fontSize: 10, fill: "var(--ink-3)" }}
             tickFormatter={(value: string) => value.slice(5)}
-            axisLine={{ stroke: "#e2e8f0" }}
+            axisLine={{ stroke: "var(--hairline)" }}
             tickLine={false}
           />
           <YAxis
             domain={[0, 100]}
-            tick={{ fontSize: 10, fill: "#64748b" }}
+            tick={{ fontSize: 10, fill: "var(--ink-3)" }}
             axisLine={false}
             tickLine={false}
           />
           <Tooltip
             contentStyle={{
-              background: "#ffffff",
-              border: "1px solid #bfdbfe",
+              background: "var(--popover)",
+              border: "1px solid var(--border)",
               borderRadius: 12,
               fontSize: 12,
-              boxShadow: "0 12px 30px -18px rgba(37, 99, 235, 0.45)",
+              boxShadow: "0 12px 30px -18px rgba(0, 0, 0, 0.35)",
             }}
-            labelStyle={{ color: "#0f172a" }}
+            labelStyle={{ color: "var(--foreground)" }}
           />
           <Area
             type="monotone"
             dataKey="impact"
-            stroke="#2563eb"
+            stroke="var(--chart-1)"
             strokeWidth={2}
-            fill="url(#impact-blue)"
-            dot={{ r: 2.5, fill: "#2563eb", strokeWidth: 0 }}
-            activeDot={{ r: 4, fill: "#1d4ed8", stroke: "#ffffff", strokeWidth: 2 }}
+            fill="url(#impact-pop)"
+            dot={{ r: 2.5, fill: "var(--chart-1)", strokeWidth: 0 }}
+            activeDot={{ r: 4, fill: "var(--chart-1)", stroke: "var(--paper)", strokeWidth: 2 }}
           />
         </AreaChart>
       </ResponsiveContainer>

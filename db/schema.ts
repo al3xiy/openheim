@@ -77,6 +77,7 @@ export const settings = pgTable("settings", {
   holdUntilDeliveryTime: boolean("hold_until_delivery_time").notNull().default(true),
   recipientEmail: text("recipient_email"),
   senderLabel: text("sender_label").notNull().default("Openheim"),
+  theme: text("theme").notNull().default("butter"), // butter | bottle | indigo (see lib/theme.ts)
   profileContext: jsonb("profile_context")
     .$type<{ bio: string; stack: string[]; goals: string[]; location: string }>()
     .notNull(),

@@ -112,7 +112,7 @@ export function CalendarBoard({
 
         <div className="grid min-w-0 grid-cols-7 gap-1">
           {WEEKDAYS.map((day) => (
-            <div key={day} className="pb-2 text-center text-[10px] font-semibold tracking-[0.12em] text-blue-700 uppercase">
+            <div key={day} className="pb-2 text-center text-[10px] font-semibold tracking-[0.12em] text-primary uppercase">
               {day}
             </div>
           ))}
@@ -131,15 +131,15 @@ export function CalendarBoard({
                   "relative flex min-h-[68px] min-w-0 flex-col border p-2 text-left transition-colors",
                   day.inMonth ? (leadTone?.soft ?? "bg-paper") : "bg-muted/30 text-ink-3",
                   isSelected
-                    ? "border-primary bg-blue-50/60 ring-2 ring-blue-100"
+                    ? "border-primary bg-accent/70 ring-2 ring-primary/25"
                     : (leadTone?.border ?? "border-hairline hover:border-primary/40"),
-                  day.isToday && !isSelected && "border-blue-400",
+                  day.isToday && !isSelected && "border-primary",
                 )}
               >
                 <span
                   className={cn(
                     "flex size-5 items-center justify-center text-[11px] font-medium",
-                    day.isToday ? "bg-blue-600 text-white" : "",
+                    day.isToday ? "bg-primary text-primary-foreground" : "",
                   )}
                 >
                   {day.day}
@@ -245,7 +245,7 @@ export function CalendarBoard({
           </div>
         </HairlineCard>
 
-        <div className="rounded-xl border border-blue-700 bg-blue-600 p-6 text-white">
+        <div className="rounded-xl border border-primary bg-primary p-6 text-primary-foreground">
           <div className="flex items-center gap-2">
             <Flame className="size-4" />
             <p className="text-[10px] tracking-[0.14em] uppercase">Streak & altitude</p>
@@ -263,7 +263,7 @@ export function CalendarBoard({
             <div className="h-px bg-paper" style={{ width: `${snapshot.levelProgress}%` }} />
           </div>
           <p className="mt-2 text-[10px] text-paper/60">{snapshot.xpToNextLevel.toLocaleString()} XP to next camp</p>
-          <Button asChild variant="outline" size="sm" className="mt-4 w-full border-white/40 text-white hover:border-white hover:text-white">
+          <Button asChild variant="outline" size="sm" className="mt-4 w-full border-primary-foreground/40 text-primary-foreground hover:border-primary-foreground hover:text-primary-foreground">
             <Link href="/progress">See the mountain</Link>
           </Button>
         </div>
@@ -293,7 +293,7 @@ function TickRow({
         "flex w-full items-center gap-3 border px-3 py-2 text-left transition-colors disabled:opacity-50",
         checked
           ? `${refItem.tone.border} ${refItem.tone.soft}`
-          : "border-hairline hover:border-blue-200 hover:bg-blue-50/30",
+          : "border-hairline hover:border-primary/40 hover:bg-accent/50",
       )}
     >
       <span

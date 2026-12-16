@@ -63,10 +63,16 @@ async function buildContextLines(ctx: StageCtx): Promise<string[]> {
     .map((feed) => `${feed.id}:${feed.name}(${feed.kind})`)
     .join(" | ")
   const profile = ctx.settings.profileContext
+  const watchlist = [...ctx.entities]
+    .sort((a, b) => b.weight - a.weight)
+    .slice(0, 60)
+    .map((entity) => (entity.handles?.x ? `${entity.name} (@${entity.handles.x})` : entity.name))
+    .join(" | ")
   return [
     `TODAY: ${today} (${ctx.settings.timezone}). Only accept stories published within the last 48h.`,
     `READER: ${profile.location}; stack ${profile.stack.join(",")}; goals ${profile.goals.slice(0, 4).join("; ")}; bio ${profile.bio.slice(0, 260)}`,
     `TOPICS: ${JSON.stringify(ctx.topics.map((topic) => ({ name: topic.name, weight: topic.weight })))}`,
+    `WATCHLIST (trend movers — search these people/companies when they moved today): ${watchlist}`,
     `FEEDS: ${feeds}`,
     `HEADLINES: ${JSON.stringify(headlines.slice(0, 7).map((line) => line.slice(0, 80)))}`,
     `OPEN ACTIONS: ${JSON.stringify(actions.slice(0, 8).map((line) => line.slice(0, 60)))}`,
@@ -87,7 +93,7 @@ function systemPrompt(input: {
 Goal: ${dive ? `produce a deep dossier for this question: "${input.seedQuery ?? ""}" (background, current state, key sources, open questions, what Alex should do).` : "research the last 48 hours of AI/software news with a Kenya-first, global-next lens."}
 Freshness: hard limit ${input.windowHours}h (normally 36h, maximum 48h). Discard anything older; never silently pad with old news.
 Targets: >=60 candidate URLs saved, >=4 candidates for every topic weight >=3, then downstream >=25 analysed, >=18 findings, 14-20 report items across >=5 sections.
-Work efficiently: on your first turn call read_feed in parallel for the keyless feeds (Hacker News, GitHub releases, Hugging Face, arXiv, TechCabal, Lobsters, OpenAI news, Google AI blog, Mistral) and search_web for high-weight topics. You may make multiple tool calls in one turn. Discovery tools stage fresh URLs automatically as candidates; use save_candidate to pin a useful URL to a specific topic with a reason. Prefer calling several read_feed/search_web tools in parallel in the same turn. Only save stories from the last 48h (check publishedAt; never assume an old year). Call finish_research(reason) as soon as targets are met or budget is nearly spent. You cannot send email or change settings.
+Work efficiently: on your first turn call read_feed in parallel for the keyless feeds (Hacker News, GitHub releases, Hugging Face, arXiv, TechCabal, Lobsters, OpenAI news, Google AI blog, Mistral) and search_web for high-weight topics. You may make multiple tool calls in one turn. Discovery tools stage fresh URLs automatically as candidates; use save_candidate to pin a useful URL to a specific topic with a reason. Prefer calling several read_feed/search_web tools in parallel in the same turn. Only save stories from the last 48h (check publishedAt; never assume an old year). The WATCHLIST names are trend movers (labs, big tech and people like @levelsio, @poteto, @karpathy): include search_web calls for them — site:x.com "handle" for people — when they shipped, announced or argued something today. Call finish_research(reason) as soon as targets are met or budget is nearly spent. You cannot send email or change settings.
 
 ${input.contextLines.join("\n")}
 ${dive ? `DIVE RUBRIC: background, current state, key sources, open questions, what Alex should do.` : ""}

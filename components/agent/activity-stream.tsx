@@ -68,7 +68,7 @@ function glyphColor(event: AgentEvent): string {
   if (event.level === "EMPTY") return "text-slate-400"
   if (event.level === "WARN") return "text-amber-600"
   if (event.kind === "FINDING") return "text-violet-600"
-  return "text-blue-600"
+  return "text-primary"
 }
 
 function matches(event: AgentEvent, filter: FilterKey): boolean {

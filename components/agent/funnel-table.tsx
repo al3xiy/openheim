@@ -1,3 +1,8 @@
+"use client"
+
+import { useState } from "react"
+import { ChevronDown } from "lucide-react"
+
 import {
   DISCARD_REASONS,
   FUNNEL_METRICS,
@@ -5,11 +10,10 @@ import {
   type FunnelSlice,
 } from "@/lib/engine/funnel"
 
-function Table({ title, rows }: { title: string; rows: [string, FunnelSlice][] }) {
+function Table({ rows }: { rows: [string, FunnelSlice][] }) {
   if (!rows.length) return null
   return (
     <div className="overflow-x-auto">
-      <p className="label-caps mb-2">{title}</p>
       <table className="w-full border-collapse text-left font-mono text-[10px]">
         <thead>
           <tr className="border-b border-hairline text-ink-3">
@@ -44,8 +48,6 @@ export function FunnelTable({ funnel }: { funnel?: FunnelReport | null }) {
   if (!funnel) return null
   const totals = funnel.totals
   const discards = Object.entries(funnel.discards).filter(([, count]) => count > 0)
-  const sourceRows = Object.entries(funnel.bySource).sort((a, b) => b[1].uniqueUrls - a[1].uniqueUrls)
-  const topicRows = Object.entries(funnel.byTopic).sort((a, b) => b[1].uniqueUrls - a[1].uniqueUrls)
   return (
     <section className="space-y-4 rounded-xl border border-hairline bg-paper p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -72,13 +74,63 @@ export function FunnelTable({ funnel }: { funnel?: FunnelReport | null }) {
           ))}
         </div>
       ) : null}
-      <div className="space-y-4 border-t border-hairline pt-4">
-        <Table title="By source adapter" rows={sourceRows} />
-        <Table title="By topic" rows={topicRows} />
-      </div>
       <p className="sr-only">
         {DISCARD_REASONS.join(", ")}
       </p>
+    </section>
+  )
+}
+
+/**
+ * Per-source / per-topic breakdown tables. These are dense diagnostics the
+ * reader only needs occasionally, so they live at the very bottom of the
+ * Agent page, collapsed by default — expand on demand.
+ */
+export function FunnelBreakdowns({ funnel }: { funnel?: FunnelReport | null }) {
+  const [open, setOpen] = useState<Record<string, boolean>>({})
+  if (!funnel) return null
+  const sections: { title: string; rows: [string, FunnelSlice][] }[] = [
+    {
+      title: "By source adapter",
+      rows: Object.entries(funnel.bySource).sort((a, b) => b[1].uniqueUrls - a[1].uniqueUrls),
+    },
+    {
+      title: "By topic",
+      rows: Object.entries(funnel.byTopic).sort((a, b) => b[1].uniqueUrls - a[1].uniqueUrls),
+    },
+  ].filter((section) => section.rows.length > 0)
+  if (!sections.length) return null
+
+  return (
+    <section aria-label="Research funnel breakdowns" className="space-y-3">
+      <p className="label-caps">Funnel breakdowns</p>
+      {sections.map((section) => {
+        const expanded = Boolean(open[section.title])
+        return (
+          <div key={section.title} className="overflow-hidden rounded-xl border border-hairline bg-paper">
+            <button
+              type="button"
+              aria-expanded={expanded}
+              onClick={() => setOpen((current) => ({ ...current, [section.title]: !expanded }))}
+              className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/60"
+            >
+              <span className="flex items-baseline gap-3">
+                <span className="label-caps">{section.title}</span>
+                <span className="font-mono text-[10px] text-ink-3">{section.rows.length} rows</span>
+              </span>
+              <ChevronDown
+                className={`size-4 shrink-0 text-ink-3 transition-transform duration-200 ${expanded ? "rotate-180" : ""}`}
+                strokeWidth={1.5}
+              />
+            </button>
+            {expanded ? (
+              <div className="border-t border-hairline p-4">
+                <Table rows={section.rows} />
+              </div>
+            ) : null}
+          </div>
+        )
+      })}
     </section>
   )
 }

@@ -6,8 +6,6 @@ import { actionItems, plans, products, reports } from "@/db/schema"
 import { getShellState } from "@/lib/shell-data"
 import { getGrowthData } from "@/lib/growth-data"
 import { weeklyImpact } from "@/lib/metrics/impact"
-import { ActivateSwitch } from "@/components/shell/activate-switch"
-import { SendTimeDialog } from "@/components/shell/send-time-dialog"
 import { ImpactChart } from "@/components/charts/impact-chart"
 import { PendingSendCard } from "@/components/shell/pending-send-card"
 import { Badge } from "@/components/ui/badge"
@@ -69,21 +67,11 @@ async function getOverview() {
   }
 }
 
-function statusVariant(status: string): "default" | "success" | "warning" | "danger" | "info" | "muted" {
-  if (status === "FAILED") return "danger"
-  if (status === "SENT") return "success"
-  if (status === "READY") return "info"
-  if (status === "SENDING") return "warning"
-  if (status === "RUNNING" || status === "QUEUED") return "default"
-  return "muted"
-}
-
 export default async function OverviewPage() {
   const [shell, overview] = await Promise.all([getShellState(), getOverview()])
   const settings = shell.settings
   const run = shell.latestRun
   const stats = run?.stats
-  const date = localParts(new Date(), settings.timezone)
 
   return (
     <div className="space-y-8">
@@ -104,17 +92,6 @@ export default async function OverviewPage() {
           <p className="max-w-xl text-sm text-ink-3">
             Research, edit, file and send — one chain, every day. {settings.active ? "The agent is active." : "The agent is idle."}
           </p>
-          <div className="flex flex-wrap gap-2 pt-1">
-            <Badge variant={settings.active ? "success" : "muted"}>
-              {settings.active ? "Agent active" : "Agent idle"}
-            </Badge>
-            <Badge variant={statusVariant(run?.status ?? "IDLE")}>{shell.status.label}</Badge>
-            <Badge variant="outline">{date.humanShort}</Badge>
-          </div>
-        </div>
-        <div className="hidden flex-wrap items-center gap-2 sm:flex">
-          <SendTimeDialog settings={settings} />
-          <ActivateSwitch active={settings.active} />
         </div>
       </section>
 
@@ -147,9 +124,6 @@ export default async function OverviewPage() {
                   : "No run has started yet. Turn the agent on or send a test edition."}
               </p>
             </div>
-            <Badge variant={statusVariant(run?.status ?? "IDLE")}>
-              {run ? run.status.toLowerCase() : "idle"}
-            </Badge>
           </div>
 
           <div className="grid grid-cols-2 gap-4 border-y border-hairline py-4 sm:grid-cols-4">

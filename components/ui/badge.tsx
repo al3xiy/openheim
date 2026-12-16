@@ -8,7 +8,7 @@ const badgeVariants = cva(
   {
     variants: {
       variant: {
-        default: "border-blue-200 bg-blue-50 text-blue-700",
+        default: "border-primary/30 bg-accent text-primary",
         secondary: "border-hairline bg-muted text-ink-2",
         outline: "border-hairline bg-paper text-ink-2",
         muted: "border-transparent bg-muted text-ink-3",
@@ -16,7 +16,7 @@ const badgeVariants = cva(
         warning: "border-amber-200 bg-amber-50 text-amber-800",
         danger: "border-rose-200 bg-rose-50 text-rose-700",
         destructive: "border-rose-200 bg-rose-50 text-rose-700",
-        info: "border-sky-200 bg-sky-50 text-sky-700",
+        info: "border-primary/30 bg-accent text-primary",
         violet: "border-violet-200 bg-violet-50 text-violet-700",
         pink: "border-pink-200 bg-pink-50 text-pink-700",
         teal: "border-teal-200 bg-teal-50 text-teal-700",

@@ -13,7 +13,7 @@ import { cancelSendAction, dispatchNowAction, researchOnlyAction, sendNowAction,
 import { localParts } from "@/lib/time"
 import { ActivityStream } from "./activity-stream"
 import { FindingCard, type FindingPayload } from "./finding-card"
-import { FunnelTable } from "./funnel-table"
+import { FunnelBreakdowns, FunnelTable } from "./funnel-table"
 import { StageRail } from "./stage-rail"
 import type { AgentEvent, AgentRun, ConsoleSettings } from "./types"
 
@@ -230,7 +230,7 @@ export function AgentConsole({
       ) : null}
 
       {prepared ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-accent/60 p-4">
           <div>
             <Badge variant={run.status === "SENT" ? "success" : "info"}>
               {run.status === "SENT" ? "Sent" : run.status === "SENDING" ? "Sending" : "Report prepared"}
@@ -299,6 +299,8 @@ export function AgentConsole({
           ) : null}
         </section>
       </div>
+
+      <FunnelBreakdowns funnel={stats?.funnel} />
     </div>
   )
 }

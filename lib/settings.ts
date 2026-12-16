@@ -14,6 +14,7 @@ export function fallbackSettings(): Settings {
     holdUntilDeliveryTime: true,
     recipientEmail: null,
     senderLabel: "Openheim",
+    theme: "butter",
     profileContext: DEFAULT_PROFILE,
     modelChain: DEFAULT_MODEL_CHAIN,
     dailySearchBudget: 60,

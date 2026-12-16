@@ -4,6 +4,8 @@ import { getPasscodeState } from "@/lib/passcode-store"
 import { PageHeader } from "@/components/page-header"
 import { Badge } from "@/components/ui/badge"
 import { PasscodeForm } from "@/components/settings/passcode-form"
+import { AppearanceForm } from "@/components/settings/appearance-form"
+import { DEFAULT_THEME, isThemeId } from "@/lib/theme"
 import {
   BudgetForm,
   EmailForm,
@@ -51,6 +53,16 @@ export default async function SettingsPage() {
             before sharing the app.
           </p>
         ) : null}
+      </section>
+
+      <section className="space-y-5 border-t border-hairline pt-8">
+        <p className="label-caps">Appearance</p>
+        <p className="max-w-2xl text-sm text-ink-2">
+          One click repaints the whole desk — buttons, links, sidebar, charts and the passcode
+          screen. The pop colour carries every button and accent; the main colours carry the
+          canvas and ink.
+        </p>
+        <AppearanceForm currentTheme={isThemeId(settings.theme) ? settings.theme : DEFAULT_THEME} />
       </section>
 
       <section className="space-y-5 border-t border-hairline pt-8">

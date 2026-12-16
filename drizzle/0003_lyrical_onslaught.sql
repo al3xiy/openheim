@@ -1,0 +1,1 @@
+ALTER TABLE "settings" ADD COLUMN "theme" text DEFAULT 'butter' NOT NULL;

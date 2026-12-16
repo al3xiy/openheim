@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 import { updateSettings } from "@/lib/settings"
+import { isThemeId, themeById } from "@/lib/theme"
 import type { ActionResult } from "./run"
 
 const profileSchema = z.object({
@@ -76,6 +77,17 @@ export async function updateTimezoneAction(timezone: string): Promise<ActionResu
   revalidatePath("/settings")
   revalidatePath("/schedule")
   return { ok: true, message: "Timezone saved" }
+}
+
+export async function updateThemeAction(theme: string): Promise<ActionResult> {
+  if (!isThemeId(theme)) return { ok: false, message: "Unknown theme" }
+  await updateSettings({ theme })
+  // Root layout renders data-theme from settings; revalidate it (and every
+  // nested page) so <html> picks the new token set on the next render.
+  // The Appearance form also flips the attribute optimistically, so the
+  // click itself already repaints the whole app with no reload.
+  revalidatePath("/", "layout")
+  return { ok: true, message: `${themeById(theme).name} applied` }
 }
 
 export async function resetDataAction(): Promise<ActionResult> {

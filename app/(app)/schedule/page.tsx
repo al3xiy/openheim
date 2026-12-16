@@ -8,8 +8,6 @@ import { countTestRunsToday } from "@/lib/dispatch/runs"
 import { localDateString, localParts, zonedInstant } from "@/lib/time"
 import { PageHeader } from "@/components/page-header"
 import { HairlineCard } from "@/components/ui/card"
-import { ActivateSwitch } from "@/components/shell/activate-switch"
-import { SendTimeDialog } from "@/components/shell/send-time-dialog"
 import { Badge } from "@/components/ui/badge"
 import { PendingSendCard } from "@/components/shell/pending-send-card"
 import { TestHelpers } from "@/components/schedule/test-helpers"
@@ -65,11 +63,8 @@ export default async function SchedulePage() {
     <div className="space-y-14">
       <PageHeader
         title="Schedule"
-        description="The home of timing: activation, one-off sends, recurring delivery and the test tools."
-      >
-        <SendTimeDialog settings={settings} />
-        <ActivateSwitch active={settings.active} />
-      </PageHeader>
+        description="The home of timing: activation, one-off sends, recurring delivery and the test tools. Activate and Send time live once, in the top bar."
+      />
 
       <section className="grid gap-8 lg:grid-cols-2">
         <HairlineCard className="space-y-4">
@@ -122,9 +117,6 @@ export default async function SchedulePage() {
               <div key={entry.label} className="flex items-baseline justify-between border-b border-hairline py-2 text-sm">
                 <span className="font-mono text-xs">{localParts(entry.at, settings.timezone).humanShort}</span>
                 <span className="font-mono text-xs text-ink-3">{entry.label.slice(11)}</span>
-                <Badge variant={settings.active ? "success" : "muted"}>
-                  {settings.active ? "scheduled" : "inactive"}
-                </Badge>
               </div>
             ))}
           </div>
